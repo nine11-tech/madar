@@ -12,7 +12,7 @@
 | Docker one-command | `Dockerfile`, `compose.yaml` | Compose local, health live/ready, CI image smoke | Vérifié |
 | Documentation | `docs/`, `INSTALL.md`, `README.md` | présence et cohérence revues | Vérifié pour le périmètre livré |
 | Espace passager/conducteur | `/dashboard`, `/api/me`, `/api/bookings`, `/api/driver/*`, assistant `/driver/publish` | publication, réservation, annulation, manifeste vérifiés en navigateur mobile ; avis participant vérifié par test | Partiel, avis conducteur et préférences profil UI restantes |
-| Administration sécurisée | `/api/admin/overview`, `/api/admin/audit-events`, `/api/admin/reviews`, `ROLE_ADMIN` et `/admin` | test négatif normal user + succès admin + page de modération | Partiel, gestion visuelle des meeting points restante |
+| Administration sécurisée | `/api/admin/overview`, `/api/admin/audit-events`, `/api/admin/reviews`, `ROLE_ADMIN` et `/admin` | refus page/mutation pour utilisateur normal ; sept vues d’oversight vérifiées en navigateur | Partiel, mutations administratives et pagination restantes |
 | Sécurité supply chain | `composer audit`, Gitleaks, Trivy CI | dernier run hosted passé | Vérifié |
 | CSRF et limitation mutations | `ApiCsrfSubscriber`, `ApiRateLimitSubscriber` | test 419 sans token + CI | Vérifié |
 | Meeting points | `meeting_points`, optional `trip_stops.meeting_point_id`, city endpoint et assistant conducteur | migration, seed répété, sélection UI par ville, publication validation | Vérifié localement |

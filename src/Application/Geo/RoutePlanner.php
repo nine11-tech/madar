@@ -61,7 +61,7 @@ final class RoutePlanner
             $parts[] = sprintf('%.6F,%.6F', (float) $coordinate['longitude'], (float) $coordinate['latitude']);
         }
         $url = rtrim($this->osrmBaseUrl, '/').'/route/v1/driving/'.implode(';', $parts);
-        $key = 'madar_route_'.hash('sha256', $url);
+        $key = 'madar_route_v2_'.hash('sha256', $url);
         $expectedLegs = count($coordinates) - 1;
 
         return $this->cache->get($key, function () use ($url, $expectedLegs): array {

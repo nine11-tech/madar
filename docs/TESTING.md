@@ -12,4 +12,4 @@ docker run --rm --network madar_default \
   'php bin/console cache:clear --env=test --no-warmup && php vendor/bin/phpunit --testdox'
 ```
 
-Dernier résultat vérifié : 22 tests et 68 assertions. La concurrence a été exercée avec des connexions MySQL indépendantes pendant la validation de l’inventaire ; le résultat attendu est qu’une seule réservation obtienne le dernier siège. Les tests ne contactent pas Nominatim ou OSRM publics.
+Dernier résultat vérifié : 23 tests et 69 assertions. La concurrence a été exercée avec des connexions MySQL indépendantes pendant la validation de l’inventaire ; le résultat attendu est qu’une seule réservation obtienne le dernier siège. Les tests ne contactent pas Nominatim ou OSRM publics.

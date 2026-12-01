@@ -31,6 +31,7 @@ Tests unitaires et intégration MySQL :
 ```bash
 docker run --rm --network madar_default \
   -e APP_ENV=test -e APP_SECRET=test-secret \
+  -e DEFAULT_URI=http://localhost:8080 \
   -e DATABASE_URL='mysql://madar:madar@database:3306/madar?serverVersion=8.4&charset=utf8mb4' \
   -v "$PWD":/app -w /app madar-app php vendor/bin/phpunit --testdox
 ```

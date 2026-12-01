@@ -7,6 +7,7 @@ namespace App\Application\Booking;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
+use App\Shared\IdGenerator;
 
 final class BookingService
 {
@@ -63,7 +64,7 @@ final class BookingService
             // SELECT locks it so retries serialize without creating duplicate payments.
             $this->connection->executeStatement(
                 'INSERT INTO idempotency_records (id, user_id, operation, idempotency_key, request_hash, created_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE id = id',
-                [$this->newId(), $passengerId, self::OPERATION, $idempotencyKey, $requestHash],
+                [IdGenerator::uuid(), $passengerId, self::OPERATION, $idempotencyKey, $requestHash],
             );
             $idempotency = $this->connection->fetchAssociative(
                 'SELECT request_hash, response_booking_id FROM idempotency_records WHERE user_id = ? AND operation = ? AND idempotency_key = ? FOR UPDATE',
@@ -99,7 +100,7 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
                 $total += (int) $segment['price_minor_units'] * $quantity;
             }
 
-            $bookingId = $this->newId();
+            $bookingId = IdGenerator::uuid();
             $now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
             $this->connection->insert('bookings', [
                 'id' => $bookingId,
@@ -120,7 +121,7 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
                 ]);
             }
             $this->connection->insert('simulated_payments', [
-                'id' => $this->newId(),
+                'id' => IdGenerator::uuid(),
                 'booking_id' => $bookingId,
                 'amount_minor_units' => $total,
                 'status' => 'succeeded',
@@ -184,10 +185,4 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
         return new BookingReceipt((string) $booking['id'], (int) $booking['total_minor_units'], (int) $booking['quantity'], array_values(array_map('strval', $segments)));
     }
 
-    private function newId(): string
-    {
-        $hex = bin2hex(random_bytes(16));
-
-        return sprintf('%s-%s-4%s-%s-%s', substr($hex, 0, 8), substr($hex, 8, 4), substr($hex, 13, 3), substr($hex, 16, 4), substr($hex, 20));
-    }
 }

@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use Doctrine\DBAL\Connection;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\BrowserKit\AbstractBrowser;
+
+final class ApiTest extends WebTestCase
+{
+    private Connection $db;
+    private AbstractBrowser $client;
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient();
+        $this->db = self::getContainer()->get('doctrine.dbal.default_connection');
+        foreach (['idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'cities', 'users'] as $table) {
+            $this->db->executeStatement('DELETE FROM '.$table);
+        }
+    }
+
+    public function testRegistrationAndJsonLogin(): void
+    {
+        $this->client->request(Request::METHOD_POST, '/api/register', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode([
+            'email' => 'new-user@test.local',
+            'display_name' => 'Nouvel utilisateur',
+            'password' => 'a-strong-password-123',
+        ], JSON_THROW_ON_ERROR));
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('new-user@test.local', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['email']);
+
+        $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode([
+            'email' => 'new-user@test.local',
+            'password' => 'a-strong-password-123',
+        ], JSON_THROW_ON_ERROR));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('new-user@test.local', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['email']);
+    }
+
+    public function testBookingEndpointRequiresAuthentication(): void
+    {
+        $this->client->request(Request::METHOD_POST, '/api/bookings', server: ['CONTENT_TYPE' => 'application/json'], content: '{}');
+
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testAuthenticatedUserCanBookThroughTheHttpApi(): void
+    {
+        $now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $future = (new DateTimeImmutable('+1 day', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $this->db->insert('users', ['id' => 'driver', 'email' => 'driver@test.local', 'display_name' => 'Driver', 'password_hash' => 'test', 'roles' => '["ROLE_USER"]', 'created_at' => $now]);
+        $this->db->insert('cities', ['id' => 'city-a', 'name' => 'Agadir', 'slug' => 'agadir', 'latitude' => 30, 'longitude' => -9]);
+        $this->db->insert('cities', ['id' => 'city-b', 'name' => 'Essaouira', 'slug' => 'essaouira', 'latitude' => 31, 'longitude' => -9]);
+        $this->db->insert('trips', ['id' => 'trip-1', 'driver_id' => 'driver', 'status' => 'scheduled', 'departure_at' => $future, 'created_at' => $now]);
+        foreach ([['stop-a', 'city-a', 0], ['stop-b', 'city-b', 1]] as $stop) {
+            $this->db->insert('trip_stops', ['id' => $stop[0], 'trip_id' => 'trip-1', 'city_id' => $stop[1], 'position' => $stop[2], 'arrival_at' => $future, 'departure_at' => $future]);
+        }
+        $this->db->insert('trip_segments', ['id' => 'segment-a', 'trip_id' => 'trip-1', 'origin_stop_id' => 'stop-a', 'destination_stop_id' => 'stop-b', 'sequence_no' => 0, 'capacity' => 1, 'price_minor_units' => 3500]);
+
+        $this->client->request(Request::METHOD_POST, '/api/register', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'passenger@test.local', 'display_name' => 'Passenger', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+        $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'passenger@test.local', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+
+        $this->client->request(Request::METHOD_POST, '/api/bookings', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_IDEMPOTENCY_KEY' => 'http-booking-1'], content: json_encode(['trip_id' => 'trip-1', 'origin_position' => 0, 'destination_position' => 1, 'quantity' => 1], JSON_THROW_ON_ERROR));
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(3500, json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['total_minor_units']);
+    }
+
+    public function testPublicTripSearchReturnsOnlyAvailablePortions(): void
+    {
+        $now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $future = (new DateTimeImmutable('+1 day', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $this->db->insert('users', ['id' => 'driver', 'email' => 'driver@test.local', 'display_name' => 'Driver', 'password_hash' => 'test', 'roles' => '["ROLE_USER"]', 'created_at' => $now]);
+        foreach ([['city-a', 'Agadir', 'agadir'], ['city-b', 'Essaouira', 'essaouira']] as $city) {
+            $this->db->insert('cities', ['id' => $city[0], 'name' => $city[1], 'slug' => $city[2], 'latitude' => 30, 'longitude' => -9]);
+        }
+        $this->db->insert('trips', ['id' => 'trip-1', 'driver_id' => 'driver', 'status' => 'scheduled', 'departure_at' => $future, 'created_at' => $now]);
+        $this->db->insert('trip_stops', ['id' => 'stop-a', 'trip_id' => 'trip-1', 'city_id' => 'city-a', 'position' => 0, 'arrival_at' => $future, 'departure_at' => $future]);
+        $this->db->insert('trip_stops', ['id' => 'stop-b', 'trip_id' => 'trip-1', 'city_id' => 'city-b', 'position' => 1, 'arrival_at' => $future, 'departure_at' => $future]);
+        $this->db->insert('trip_segments', ['id' => 'segment-a', 'trip_id' => 'trip-1', 'origin_stop_id' => 'stop-a', 'destination_stop_id' => 'stop-b', 'sequence_no' => 0, 'capacity' => 2, 'price_minor_units' => 3500]);
+
+        $this->client->request(Request::METHOD_GET, '/api/trips?origin=agadir&destination=essaouira');
+
+        self::assertResponseIsSuccessful();
+        $data = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
+        self::assertCount(1, $data);
+        self::assertSame(2, (int) $data[0]['available_seats']);
+    }
+}

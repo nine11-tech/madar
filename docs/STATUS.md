@@ -16,7 +16,7 @@ Dernière mise à jour : 2026-12-01.
 - GitHub CLI authentifié comme `nine11-tech`.
 - Image PHP 8.4 construite avec installation Composer verrouillée.
 - Compose MySQL 8.4 démarré et `/health/live` vérifié en HTTP 200.
-- PHPUnit 11 exécuté dans PHP 8.4 : 20 tests, 60 assertions, succès.
+- PHPUnit 11 exécuté dans PHP 8.4 : 22 tests, 68 assertions, succès.
 - Migration MySQL exécutée sur Compose : 9 tables métier créées.
 - Test d’intégration MySQL : 7 tests, 13 assertions, succès.
 - Test manuel de concurrence : deux réservations concurrentes de la dernière place, une seule acceptée.

@@ -1,4 +1,12 @@
-# Démonstration prévue
+# Démonstration vérifiable
+
+Préparer l’environnement :
+
+```bash
+docker compose up -d --build
+docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction
+docker compose run --rm -e APP_ENV=demo -e APP_SECRET=demo-only-secret app php bin/console app:demo:seed --env=demo
+```
 
 1. Publier Agadir → Essaouira → Marrakech → Casablanca.
 2. Réserver Agadir → Marrakech puis Essaouira → Casablanca.
@@ -6,6 +14,7 @@
 4. Lancer le scénario concurrent du dernier siège.
 5. Annuler une réservation et vérifier la libération exacte.
 6. Tenter un accès à une réservation tierce et montrer le refus.
-7. Afficher le prix suggéré OSRM et la carte avec attribution OSM.
+7. Appeler `POST /api/route/preview` avec `{"city_slugs":["agadir","marrakech","casablanca"]}` et afficher la distance, la géométrie et l’attribution OSM.
+8. Ouvrir `/dashboard` après connexion ; vérifier que `/api/admin/overview` refuse un compte normal.
 
-La démonstration ne sera déclarée reproductible qu’après exécution sur un environnement Docker autorisé.
+Le seed crée `demo-driver@madar.local` et `demo-passenger@madar.local` avec le mot de passe local `MadarDemo2026!`. Les appels au fournisseur de routage public ne sont pas utilisés par les tests automatisés ; ils doivent être remplacés par un endpoint autorisé ou auto-hébergé pour une démonstration commerciale.

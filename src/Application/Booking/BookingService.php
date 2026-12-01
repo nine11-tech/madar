@@ -99,7 +99,7 @@ SQL, [$bookingId]);
                 throw BookingException::invalid('Cette clé d’idempotence est déjà utilisée pour une autre demande.');
             }
             if ($idempotency['response_booking_id'] !== null) {
-                return $this->receiptFor((string) $idempotency['response_booking_id']);
+                return $this->receiptFor((string) $idempotency['response_booking_id'], true);
             }
 
             $segments = $this->connection->fetchAllAssociative(<<<'SQL'
@@ -164,11 +164,29 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
     public function cancel(string $passengerId, string $bookingId): CancellationReceipt
     {
         return $this->connection->transactional(function () use ($passengerId, $bookingId): CancellationReceipt {
+            // Booking creation locks trip -> booking/segment state. Cancellation must
+            // acquire the same trip-first order to avoid a book/cancel deadlock.
+            $bookingReference = $this->connection->fetchAssociative(
+                'SELECT trip_id, passenger_id FROM bookings WHERE id = ?',
+                [$bookingId],
+            );
+            if ($bookingReference === false || $bookingReference['passenger_id'] !== $passengerId) {
+                throw BookingException::invalid('Réservation introuvable ou accès non autorisé.');
+            }
+
+            $trip = $this->connection->fetchAssociative(
+                'SELECT departure_at FROM trips WHERE id = ? FOR UPDATE',
+                [$bookingReference['trip_id']],
+            );
+            if ($trip === false) {
+                throw BookingException::invalid('Réservation introuvable ou accès non autorisé.');
+            }
+
             $booking = $this->connection->fetchAssociative(
                 'SELECT id, trip_id, passenger_id, total_minor_units, status FROM bookings WHERE id = ? FOR UPDATE',
                 [$bookingId],
             );
-            if ($booking === false || $booking['passenger_id'] !== $passengerId) {
+            if ($booking === false || $booking['passenger_id'] !== $passengerId || $booking['trip_id'] !== $bookingReference['trip_id']) {
                 throw BookingException::invalid('Réservation introuvable ou accès non autorisé.');
             }
             if ($booking['status'] === 'cancelled') {
@@ -178,10 +196,6 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
                 throw BookingException::invalid('Cette réservation ne peut plus être annulée.');
             }
 
-            $trip = $this->connection->fetchAssociative(
-                'SELECT departure_at FROM trips WHERE id = ? FOR UPDATE',
-                [$booking['trip_id']],
-            );
             $policy = $this->cancellationPolicy->passenger(
                 (int) $booking['total_minor_units'],
                 new DateTimeImmutable((string) ($trip['departure_at'] ?? ''), new DateTimeZone('UTC')),
@@ -201,7 +215,7 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
         });
     }
 
-    private function receiptFor(string $bookingId): BookingReceipt
+    private function receiptFor(string $bookingId, bool $replayed = false): BookingReceipt
     {
         $booking = $this->connection->fetchAssociative('SELECT id, total_minor_units, quantity FROM bookings WHERE id = ?', [$bookingId]);
         if ($booking === false) {
@@ -209,7 +223,7 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
         }
         $segments = $this->connection->fetchFirstColumn('SELECT segment_id FROM booking_segments WHERE booking_id = ? ORDER BY segment_id', [$bookingId]);
 
-        return new BookingReceipt((string) $booking['id'], (int) $booking['total_minor_units'], (int) $booking['quantity'], array_values(array_map('strval', $segments)));
+        return new BookingReceipt((string) $booking['id'], (int) $booking['total_minor_units'], (int) $booking['quantity'], array_values(array_map('strval', $segments)), $replayed);
     }
 
 }

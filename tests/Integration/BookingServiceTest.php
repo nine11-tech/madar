@@ -67,8 +67,11 @@ final class BookingServiceTest extends KernelTestCase
         $retry = $this->bookings->book('passenger', 'trip-1', 1, 3, 1, 'portion-booking-1');
 
         self::assertSame(10000, $first->totalMinorUnits);
+        self::assertFalse($first->replayed);
         self::assertSame(3500, $second->totalMinorUnits);
         self::assertSame($first->bookingId, $retry->bookingId);
+        self::assertTrue($retry->replayed);
+        self::assertSame(2, (int) $this->db->fetchOne('SELECT COUNT(*) FROM simulated_payments'));
         self::assertSame(3, (int) $this->db->fetchOne('SELECT COUNT(*) FROM booking_segments'));
         $analytics = (new DriverAnalyticsService($this->db))->forDriver('driver');
         self::assertSame(2, $analytics['confirmed_bookings']);
@@ -105,6 +108,7 @@ final class BookingServiceTest extends KernelTestCase
         self::assertSame($booking->totalMinorUnits, $replacement->totalMinorUnits);
         self::assertSame('cancelled', $this->db->fetchOne('SELECT status FROM bookings WHERE id = ?', [$booking->bookingId]));
         self::assertSame('refunded', $this->db->fetchOne('SELECT status FROM simulated_payments WHERE booking_id = ?', [$booking->bookingId]));
+        self::assertSame('scheduled', $this->db->fetchOne('SELECT status FROM trips WHERE id = ?', ['trip-1']));
         self::assertSame(1, (int) $this->db->fetchOne("SELECT COUNT(*) FROM bookings WHERE status = 'cancelled'"));
     }
 
@@ -118,20 +122,29 @@ final class BookingServiceTest extends KernelTestCase
 
     public function testDriverCancellationRefundsAllConfirmedBookingsAtomically(): void
     {
-        $booking = $this->bookings->book('passenger', 'trip-1', 0, 2, 1, 'driver-cancel-booking-1');
+        $booking = $this->bookings->book('passenger', 'trip-1', 0, 1, 1, 'driver-cancel-booking-1');
+        $secondBooking = $this->bookings->book('passenger-2', 'trip-1', 1, 2, 1, 'driver-cancel-booking-2');
         $result = (new DriverTripService($this->db))->cancel('driver', 'trip-1');
 
-        self::assertSame(1, $result['cancelled_bookings']);
-        self::assertSame($booking->totalMinorUnits, $result['refunded_minor_units']);
+        self::assertSame(2, $result['cancelled_bookings']);
+        self::assertSame($booking->totalMinorUnits + $secondBooking->totalMinorUnits, $result['refunded_minor_units']);
         self::assertSame('cancelled', $this->db->fetchOne('SELECT status FROM trips WHERE id = ?', ['trip-1']));
         self::assertSame('refunded', $this->db->fetchOne('SELECT status FROM simulated_payments WHERE booking_id = ?', [$booking->bookingId]));
+        self::assertSame('refunded', $this->db->fetchOne('SELECT status FROM simulated_payments WHERE booking_id = ?', [$secondBooking->bookingId]));
+        self::assertSame(1, (int) $this->db->fetchOne("SELECT COUNT(*) FROM notifications WHERE user_id = 'passenger' AND type = 'trip.cancelled'"));
+        self::assertSame(1, (int) $this->db->fetchOne("SELECT COUNT(*) FROM notifications WHERE user_id = 'passenger-2' AND type = 'trip.cancelled'"));
+        self::assertSame(2, (int) $this->db->fetchOne("SELECT COUNT(*) FROM notifications WHERE type = 'trip.cancelled'"));
+        self::assertStringNotContainsString('passenger', (string) $this->db->fetchOne("SELECT body FROM notifications WHERE type = 'trip.cancelled' LIMIT 1"));
         self::assertSame(0, (new DriverTripService($this->db))->cancel('driver', 'trip-1')['cancelled_bookings']);
+        self::assertSame(2, (int) $this->db->fetchOne("SELECT COUNT(*) FROM notifications WHERE type = 'trip.cancelled'"));
     }
 
     public function testOnlyParticipantsCanReviewOnceAfterCompletion(): void
     {
         $booking = $this->bookings->book('passenger', 'trip-1', 0, 2, 1, 'review-booking-1');
-        $this->db->executeStatement('UPDATE trips SET departure_at = ? WHERE id = ?', [(new DateTimeImmutable('-1 hour', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'), 'trip-1']);
+        $past = (new DateTimeImmutable('-1 hour', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $this->db->executeStatement('UPDATE trips SET departure_at = ? WHERE id = ?', [$past, 'trip-1']);
+        $this->db->executeStatement('UPDATE trip_stops SET arrival_at = ?, departure_at = ? WHERE trip_id = ?', [$past, $past, 'trip-1']);
         (new DriverTripService($this->db))->complete('driver', 'trip-1');
         $reviews = new ReviewService($this->db);
 
@@ -143,6 +156,14 @@ final class BookingServiceTest extends KernelTestCase
         self::assertSame(2, (int) $this->db->fetchOne('SELECT COUNT(*) FROM reviews WHERE trip_id = ?', ['trip-1']));
         $this->expectException(ReviewException::class);
         $reviews->create('passenger', 'trip-1', 'driver', 5, 'Deuxième avis.');
+    }
+
+    public function testDriverCannotCompleteBeforeFinalStopArrival(): void
+    {
+        $this->db->executeStatement('UPDATE trips SET departure_at = ? WHERE id = ?', [(new DateTimeImmutable('-1 hour', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'), 'trip-1']);
+
+        $this->expectException(\App\Application\Trip\DriverTripException::class);
+        (new DriverTripService($this->db))->complete('driver', 'trip-1');
     }
 
     private function now(): string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Trip;
 
+use App\Application\Notification\NotificationService;
 use App\Shared\IdGenerator;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -11,7 +12,12 @@ use Doctrine\DBAL\Connection;
 
 final class DriverTripService
 {
-    public function __construct(private readonly Connection $connection) {}
+    private readonly NotificationService $notifications;
+
+    public function __construct(private readonly Connection $connection, ?NotificationService $notifications = null)
+    {
+        $this->notifications = $notifications ?? new NotificationService($connection);
+    }
 
     /** @return array{id: string, vehicle_id: string, segment_count: int} */
     public function addVehicle(string $ownerId, string $make, string $model, string $color, int $seatCount): array
@@ -146,9 +152,18 @@ final class DriverTripService
 
             $refunded = (int) $this->connection->fetchOne("SELECT COALESCE(SUM(total_minor_units), 0) FROM bookings WHERE trip_id = ? AND status = 'confirmed'", [$tripId]);
             $cancelled = (int) $this->connection->fetchOne("SELECT COUNT(*) FROM bookings WHERE trip_id = ? AND status = 'confirmed'", [$tripId]);
+            $passengerIds = $this->connection->fetchFirstColumn("SELECT DISTINCT passenger_id FROM bookings WHERE trip_id = ? AND status = 'confirmed'", [$tripId]);
             $this->connection->executeStatement("UPDATE bookings SET status = 'cancelled', cancelled_at = UTC_TIMESTAMP(6) WHERE trip_id = ? AND status = 'confirmed'", [$tripId]);
             $this->connection->executeStatement("UPDATE simulated_payments p JOIN bookings b ON b.id = p.booking_id SET p.status = 'refunded' WHERE b.trip_id = ? AND b.status = 'cancelled' AND p.status = 'succeeded'", [$tripId]);
             $this->connection->executeStatement("UPDATE trips SET status = 'cancelled' WHERE id = ?", [$tripId]);
+            foreach ($passengerIds as $passengerId) {
+                $this->notifications->create(
+                    (string) $passengerId,
+                    'trip.cancelled',
+                    'Trajet annulé',
+                    'Le trajet MADAR a été annulé. Votre réservation a été remboursée.'
+                );
+            }
 
             return ['trip_id' => $tripId, 'cancelled_bookings' => $cancelled, 'refunded_minor_units' => $refunded];
         });
@@ -158,14 +173,19 @@ final class DriverTripService
     public function complete(string $driverId, string $tripId): array
     {
         return $this->connection->transactional(function () use ($driverId, $tripId): array {
-            $trip = $this->connection->fetchAssociative('SELECT id, driver_id, status, departure_at FROM trips WHERE id = ? FOR UPDATE', [$tripId]);
+            $trip = $this->connection->fetchAssociative(<<<'SQL'
+SELECT id, driver_id, status, departure_at,
+       (SELECT arrival_at FROM trip_stops WHERE trip_id = trips.id ORDER BY position DESC LIMIT 1) AS final_arrival_at
+FROM trips WHERE id = ? FOR UPDATE
+SQL, [$tripId]);
             if ($trip === false || $trip['driver_id'] !== $driverId) {
                 throw DriverTripException::invalid('Trajet introuvable ou non détenu.');
             }
             if ($trip['status'] === 'completed') {
                 return ['trip_id' => $tripId, 'completed_bookings' => 0];
             }
-            if ($trip['status'] !== 'scheduled' || new DateTimeImmutable((string) $trip['departure_at'], new DateTimeZone('UTC')) > new DateTimeImmutable('now', new DateTimeZone('UTC'))) {
+            $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+            if ($trip['status'] !== 'scheduled' || $trip['final_arrival_at'] === null || new DateTimeImmutable((string) $trip['final_arrival_at'], new DateTimeZone('UTC')) > $now) {
                 throw DriverTripException::invalid('Le trajet ne peut pas encore être clôturé.');
             }
             $completed = (int) $this->connection->fetchOne("SELECT COUNT(*) FROM bookings WHERE trip_id = ? AND status = 'confirmed'", [$tripId]);

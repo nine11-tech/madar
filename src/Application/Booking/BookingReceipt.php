@@ -12,5 +12,6 @@ final readonly class BookingReceipt
         public int $totalMinorUnits,
         public int $quantity,
         public array $segmentIds,
+        public bool $replayed = false,
     ) {}
 }

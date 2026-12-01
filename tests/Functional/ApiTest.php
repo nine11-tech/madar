@@ -75,7 +75,19 @@ final class ApiTest extends WebTestCase
         $this->client->request(Request::METHOD_POST, '/api/bookings', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_IDEMPOTENCY_KEY' => 'http-booking-1'], content: json_encode(['trip_id' => 'trip-1', 'origin_position' => 0, 'destination_position' => 1, 'quantity' => 1], JSON_THROW_ON_ERROR));
 
         self::assertResponseStatusCodeSame(201);
-        self::assertSame(3500, json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['total_minor_units']);
+        $createdResponse = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(3500, $createdResponse['data']['total_minor_units']);
+
+        $this->client->request(Request::METHOD_POST, '/api/bookings', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_IDEMPOTENCY_KEY' => 'http-booking-1'], content: json_encode(['trip_id' => 'trip-1', 'origin_position' => 0, 'destination_position' => 1, 'quantity' => 1], JSON_THROW_ON_ERROR));
+
+        self::assertResponseStatusCodeSame(200);
+        $replayedResponse = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame($createdResponse, $replayedResponse);
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM bookings'));
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM simulated_payments'));
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM notifications WHERE type = ?', ['booking.confirmed']));
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM audit_events WHERE event_type = ?', ['booking.created']));
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM audit_events WHERE event_type = ?', ['booking.replayed']));
 
         $this->client->request(Request::METHOD_GET, '/api/bookings');
         self::assertResponseIsSuccessful();
@@ -230,6 +242,33 @@ final class ApiTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/driver/publish');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Publier le trajet', $this->client->getResponse()->getContent());
+    }
+
+    public function testDashboardShowsOnlyUnreviewedPassengersForOwnedCompletedTrips(): void
+    {
+        $now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $passwordHash = password_hash('test', PASSWORD_BCRYPT);
+        $this->db->insert('users', ['id' => 'driver', 'email' => 'driver@test.local', 'display_name' => 'Conducteur', 'password_hash' => $passwordHash, 'roles' => '["ROLE_USER"]', 'created_at' => $now]);
+        $this->db->insert('users', ['id' => 'passenger', 'email' => 'passenger@test.local', 'display_name' => 'Passager visible', 'password_hash' => $passwordHash, 'roles' => '["ROLE_USER"]', 'created_at' => $now]);
+        $this->db->insert('users', ['id' => 'reviewed', 'email' => 'reviewed@test.local', 'display_name' => 'Passager déjà évalué', 'password_hash' => $passwordHash, 'roles' => '["ROLE_USER"]', 'created_at' => $now]);
+        $this->db->insert('trips', ['id' => 'completed-trip', 'driver_id' => 'driver', 'status' => 'completed', 'departure_at' => $now, 'created_at' => $now]);
+        foreach ([['booking-visible', 'passenger'], ['booking-reviewed', 'reviewed']] as [$bookingId, $passengerId]) {
+            $this->db->insert('bookings', ['id' => $bookingId, 'trip_id' => 'completed-trip', 'passenger_id' => $passengerId, 'origin_position' => 0, 'destination_position' => 1, 'quantity' => 1, 'total_minor_units' => 3500, 'status' => 'completed', 'created_at' => $now]);
+        }
+        $this->db->insert('reviews', ['id' => 'existing-review', 'trip_id' => 'completed-trip', 'author_id' => 'driver', 'recipient_id' => 'reviewed', 'rating' => 5, 'comment' => 'Merci.', 'created_at' => $now]);
+
+        $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'driver@test.local', 'password' => 'test'], JSON_THROW_ON_ERROR));
+        $this->client->request(Request::METHOD_GET, '/dashboard');
+
+        self::assertResponseIsSuccessful();
+        $content = $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Passager visible', $content);
+        self::assertStringNotContainsString('Passager déjà évalué', $content);
+
+        $this->client->request(Request::METHOD_POST, '/api/logout');
+        $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'passenger@test.local', 'password' => 'test'], JSON_THROW_ON_ERROR));
+        $this->client->request(Request::METHOD_GET, '/dashboard');
+        self::assertStringNotContainsString('data-review-recipient="passenger"', $this->client->getResponse()->getContent());
     }
 
     private function enableCsrf(): void

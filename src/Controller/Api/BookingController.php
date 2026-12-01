@@ -46,8 +46,10 @@ final class BookingController extends AbstractController
         } catch (\JsonException) {
             return new JsonResponse(['error' => 'JSON invalide.'], JsonResponse::HTTP_BAD_REQUEST);
         }
-        $this->audit->record($user->getId(), 'booking.created_or_replayed', 'booking', $receipt->bookingId, ['quantity' => $receipt->quantity, 'total_minor_units' => $receipt->totalMinorUnits]);
-        $this->notifications->create($user->getId(), 'booking.confirmed', 'Réservation confirmée', 'Votre réservation MADAR est confirmée.');
+        $this->audit->record($user->getId(), $receipt->replayed ? 'booking.replayed' : 'booking.created', 'booking', $receipt->bookingId, ['quantity' => $receipt->quantity, 'total_minor_units' => $receipt->totalMinorUnits]);
+        if (!$receipt->replayed) {
+            $this->notifications->create($user->getId(), 'booking.confirmed', 'Réservation confirmée', 'Votre réservation MADAR est confirmée.');
+        }
 
         return new JsonResponse([
             'data' => [
@@ -56,7 +58,7 @@ final class BookingController extends AbstractController
                 'quantity' => $receipt->quantity,
                 'segment_ids' => $receipt->segmentIds,
             ],
-        ], JsonResponse::HTTP_CREATED);
+        ], $receipt->replayed ? JsonResponse::HTTP_OK : JsonResponse::HTTP_CREATED);
     }
 
     #[Route('/api/bookings/{id}', name: 'api_booking_cancel', methods: ['DELETE'])]

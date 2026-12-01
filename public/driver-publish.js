@@ -5,6 +5,17 @@ if (driverForm) {
     const fareFields = document.querySelector('#fare-fields');
     const message = document.querySelector('#driver-message');
     const submit = driverForm.querySelector('[type="submit"]');
+    const vehicleChoice = driverForm.elements.vehicle_id;
+    const newVehicleFields = document.querySelector('#new-vehicle-fields');
+    const newVehicleInputs = [...newVehicleFields.querySelectorAll('input')];
+    const syncVehicleFields = () => {
+        const creating = !vehicleChoice.value;
+        newVehicleFields.hidden = !creating;
+        newVehicleInputs.forEach((input) => {
+            input.required = creating;
+            input.disabled = !creating;
+        });
+    };
     const toUtc = (value) => new Date(value).toISOString();
     const rows = () => [...stopList.querySelectorAll('.stop-row')];
     const loadPoints = async (row) => {
@@ -61,6 +72,8 @@ if (driverForm) {
     });
     rows().forEach(loadPoints);
     syncFares();
+    vehicleChoice.addEventListener('change', syncVehicleFields);
+    syncVehicleFields();
 
     driverForm.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -91,10 +104,14 @@ if (driverForm) {
             const csrf = (await csrfResponse.json()).data.token;
             const data = new FormData(driverForm);
             const stops = stopRows.map((row, index) => ({city_slug: citySlugs[index], meeting_point_id: row.querySelector('[name="meeting_point_id"]').value, arrival_at: toUtc(row.querySelector('[name="arrival_at"]').value), departure_at: toUtc(row.querySelector('[name="departure_at"]').value)}));
-            const vehicleResponse = await fetch('/api/vehicles', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({make: data.get('make'), model: data.get('model'), color: data.get('color'), seat_count: Number(data.get('seat_count'))})});
-            const vehicle = await vehicleResponse.json();
-            if (!vehicleResponse.ok) throw new Error(vehicle.error || 'Véhicule invalide.');
-            const tripResponse = await fetch('/api/driver/trips', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({vehicle_id: vehicle.data.vehicle_id, departure_at: toUtc(driverForm.elements.trip_departure_at.value), stops, segment_prices: prices})});
+            let vehicleId = data.get('vehicle_id');
+            if (!vehicleId) {
+                const vehicleResponse = await fetch('/api/vehicles', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({make: data.get('make'), model: data.get('model'), color: data.get('color'), seat_count: Number(data.get('seat_count'))})});
+                const vehicle = await vehicleResponse.json();
+                if (!vehicleResponse.ok) throw new Error(vehicle.error || 'Véhicule invalide.');
+                vehicleId = vehicle.data.vehicle_id;
+            }
+            const tripResponse = await fetch('/api/driver/trips', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({vehicle_id: vehicleId, departure_at: toUtc(driverForm.elements.trip_departure_at.value), stops, segment_prices: prices})});
             const trip = await tripResponse.json();
             if (!tripResponse.ok) throw new Error(trip.error || 'Trajet invalide.');
             message.className = 'driver-message success';

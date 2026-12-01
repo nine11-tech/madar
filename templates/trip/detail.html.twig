@@ -2,7 +2,7 @@
 {% block title %}{{ detail.stops|first.name }} → {{ detail.stops|last.name }} — MADAR{% endblock %}
 {% block body %}
 <div class="site-shell trip-detail-shell">
-    <header class="nav wrap"><a class="brand" href="{{ path('home') }}"><span class="brand-mark">↗</span><span>MADAR</span></a><a class="nav-link" href="{{ path('search') }}">Rechercher <span aria-hidden="true">↗</span></a></header>
+    <header class="nav wrap"><a class="brand" href="{{ path('home') }}"><img class="brand-mark" src="{{ asset('brand-mark.svg') }}" alt="" aria-hidden="true"><span>MADAR</span></a><a class="nav-link" href="{{ path('search') }}">Rechercher <span aria-hidden="true">↗</span></a></header>
     <main class="trip-detail wrap">
         <div class="detail-heading">
             <p class="eyebrow"><span class="eyebrow-dot"></span> Détail du trajet</p>
@@ -16,7 +16,7 @@
                     {% for stop in detail.stops %}
                     <li class="timeline-stop" data-city-slug="{{ stop.slug }}" data-latitude="{{ stop.latitude }}" data-longitude="{{ stop.longitude }}">
                         <span class="timeline-node {{ loop.last ? 'timeline-node-end' : '' }}" aria-hidden="true"></span>
-                        <div><strong>{{ stop.name }}</strong><small>{{ stop.arrival_at|date('H:i', 'Africa/Casablanca') }} · étape {{ loop.index }}{% if stop.meeting_point_label %} · {{ stop.meeting_point_label }}{% endif %}</small></div>
+                        <div><strong>{{ stop.name }}</strong><small>{{ stop.arrival_at|date('H:i', 'Africa/Casablanca') }}{% if stop.meeting_point_label %} · {{ stop.meeting_point_label }}{% endif %}</small></div>
                         {% if not loop.last %}<i aria-hidden="true"></i>{% endif %}
                     </li>
                     {% endfor %}
@@ -57,7 +57,7 @@
             </aside>
         </div>
     </main>
-    <footer class="footer wrap"><a class="brand" href="{{ path('home') }}"><span class="brand-mark">↗</span><span>MADAR</span></a><span>La route en commun.</span><span>© 2026 MADAR</span></footer>
+    <footer class="footer wrap"><a class="brand" href="{{ path('home') }}"><img class="brand-mark" src="{{ asset('brand-mark.svg') }}" alt="" aria-hidden="true"><span>MADAR</span></a><span>La route en commun.</span><span>© 2026 MADAR</span></footer>
 </div>
 <script src="{{ asset('trip-detail.js') }}" defer></script>
 <script src="{{ asset('route-preview.js') }}" defer></script>

@@ -23,6 +23,10 @@ final class DriverPageController extends AbstractController
 
         return $this->render('driver/publish.html.twig', [
             'cities' => $this->connection->fetchAllAssociative('SELECT name, slug FROM cities ORDER BY name'),
+            'vehicles' => $this->connection->fetchAllAssociative(
+                'SELECT id, make, model, color, seat_count FROM vehicles WHERE owner_id = ? ORDER BY created_at DESC',
+                [$this->getUser()->getId()]
+            ),
         ]);
     }
 }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" role="img" aria-labelledby="title desc">
+  <title id="title">MADAR route mark</title>
+  <desc id="desc">A continuous route connecting three regional stops.</desc>
+  <rect width="80" height="80" rx="24" fill="#173d36"/>
+  <path d="M18 55c11-25 20-30 31-21 6 5 8 13 13 3" fill="none" stroke="#b8e8ca" stroke-linecap="round" stroke-width="6"/>
+  <circle cx="18" cy="55" r="6" fill="#e9aa55"/>
+  <circle cx="49" cy="34" r="6" fill="#b8e8ca"/>
+  <circle cx="62" cy="37" r="6" fill="#e9aa55"/>
+</svg>

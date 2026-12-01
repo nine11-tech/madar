@@ -1,0 +1,254 @@
+/* MADAR interaction polish
+   Loaded after the base, facelift, brand, and journey styles. */
+
+:root {
+    --interaction-focus: #f0a64d;
+    --interaction-focus-dark: #ffd08a;
+    --interaction-shadow: 0 8px 20px rgba(16, 42, 41, .13);
+    --interaction-shadow-dark: 0 8px 20px rgba(0, 0, 0, .24);
+}
+
+/* Keep every actionable control easy to find and comfortably tappable. */
+a.button,
+button.button,
+.nav-link,
+.text-link,
+.action-link,
+.auth-switch-button,
+.admin-jump a,
+.dialog-close,
+.stop-remove {
+    -webkit-tap-highlight-color: transparent;
+}
+
+a.button,
+button.button {
+    min-height: 44px;
+}
+
+.nav-link,
+.text-link {
+    min-height: 40px;
+}
+
+.action-link {
+    min-height: 36px;
+}
+
+button,
+a.button,
+.nav-link,
+.text-link,
+.action-link,
+.auth-switch-button,
+.admin-jump a,
+.dialog-close,
+.stop-remove,
+input,
+select,
+textarea {
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease,
+        box-shadow .18s ease, transform .18s ease, opacity .18s ease;
+}
+
+/* A warm, high-contrast ring remains visible on both the paper and dark route UI. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--interaction-focus);
+    outline-offset: 3px;
+}
+
+.journey-page a:focus-visible,
+.journey-page button:focus-visible,
+.journey-page input:focus-visible,
+.journey-page select:focus-visible,
+.journey-page textarea:focus-visible,
+.fare-panel a:focus-visible,
+.fare-panel button:focus-visible,
+.fare-panel input:focus-visible,
+.fare-panel select:focus-visible {
+    outline-color: var(--interaction-focus-dark);
+}
+
+/* Buttons */
+.button:not(:disabled):not([aria-disabled="true"]):hover {
+    transform: translateY(-1px);
+    box-shadow: var(--interaction-shadow);
+}
+
+.button:not(:disabled):not([aria-disabled="true"]):active {
+    transform: translateY(0);
+    box-shadow: 0 2px 7px rgba(16, 42, 41, .1);
+}
+
+.button-primary:not(:disabled):not([aria-disabled="true"]):hover {
+    background: #d8f4df;
+    color: #102a29;
+}
+
+.journey-page .search-card .button:not(:disabled):hover {
+    background: #d8f4df;
+    color: #102a29;
+}
+
+.button-quiet:not(:disabled):not([aria-disabled="true"]):hover {
+    border-color: #7caf91;
+    background: #edf6ee;
+}
+
+.fare-panel .button-quiet:not(:disabled):not([aria-disabled="true"]):hover,
+.journey-page .button-quiet:not(:disabled):not([aria-disabled="true"]):hover {
+    background: rgba(184, 232, 202, .14);
+    border-color: #b8e8ca;
+    color: #f8f8ee;
+}
+
+.button:disabled,
+button[aria-disabled="true"],
+a.button[aria-disabled="true"] {
+    opacity: .52;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Links and compact row actions */
+.nav-link:not(:focus-visible):hover,
+.text-link:not(:focus-visible):hover,
+.ops-link:not(:focus-visible):hover,
+.action-link:not(:focus-visible):hover {
+    text-decoration: none;
+}
+
+.text-link,
+.action-link,
+.ops-link {
+    text-underline-offset: .2em;
+}
+
+.text-link:hover,
+.action-link:hover,
+.ops-link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+}
+
+.action-link:active,
+.text-link:active,
+.ops-link:active,
+.nav-link:active {
+    transform: translateY(1px);
+}
+
+.action-link:disabled,
+.action-link[aria-disabled="true"] {
+    opacity: .5;
+    cursor: not-allowed;
+    text-decoration: none;
+}
+
+/* Auth mode switch and admin section navigation. */
+.auth-switch-button {
+    cursor: pointer;
+}
+
+.auth-switch-button:not([aria-pressed="true"]):hover {
+    background: #f7faf5;
+    color: #173d36;
+}
+
+.auth-switch-button[aria-pressed="true"] {
+    transform: translateY(-1px);
+}
+
+.admin-jump a:hover {
+    border-color: #8fbba0;
+    background: #edf6ee;
+    color: #143d32;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(16, 42, 41, .08);
+}
+
+.admin-jump a:active {
+    transform: translateY(0);
+}
+
+/* Dialog, close, and destructive stop controls. */
+.dialog-close,
+.stop-remove {
+    cursor: pointer;
+}
+
+.dialog-close:hover,
+.stop-remove:hover:not(:disabled) {
+    border-color: #d39a65;
+    background: #fff1e5;
+    color: #8f422e;
+    transform: translateY(-1px);
+}
+
+.dialog-close:active,
+.stop-remove:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.dialog-close:disabled,
+.stop-remove:disabled {
+    cursor: not-allowed;
+}
+
+/* Fields: preserve existing dark/light surfaces while making state changes clear. */
+input:not(:disabled):hover,
+select:not(:disabled):hover,
+textarea:not(:disabled):hover {
+    border-color: #8fbba0;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+    cursor: not-allowed;
+    opacity: .62;
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+    border-color: #b95742 !important;
+    box-shadow: 0 0 0 3px rgba(185, 87, 66, .14);
+}
+
+/* Supports any existing or future JS loading hook without requiring markup changes. */
+button[aria-busy="true"],
+button.is-loading,
+button[data-loading="true"],
+a.button[aria-busy="true"],
+a.button.is-loading,
+a.button[data-loading="true"] {
+    cursor: wait;
+    pointer-events: none;
+    opacity: .72;
+    transform: none;
+}
+
+/* Reduced motion keeps state changes instantaneous while retaining affordances. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+
+    .button:hover,
+    .admin-jump a:hover,
+    .dialog-close:hover,
+    .stop-remove:hover:not(:disabled),
+    .auth-switch-button[aria-pressed="true"] {
+        transform: none;
+    }
+}

@@ -2,13 +2,24 @@
 {% block title %}Publier un trajet — MADAR{% endblock %}
 {% block body %}
 <div class="site-shell driver-shell">
-    <header class="nav wrap"><a class="brand" href="{{ path('home') }}"><span class="brand-mark">↗</span><span>MADAR</span></a><a class="nav-link" href="{{ path('dashboard') }}">Mon espace <span aria-hidden="true">↗</span></a></header>
+    <header class="nav wrap"><a class="brand" href="{{ path('home') }}"><img class="brand-mark" src="{{ asset('brand-mark.svg') }}" alt="" aria-hidden="true"><span>MADAR</span></a><a class="nav-link" href="{{ path('dashboard') }}">Mon espace <span aria-hidden="true">↗</span></a></header>
     <main class="driver-main wrap">
         <div class="page-intro"><p class="eyebrow"><span class="eyebrow-dot"></span> Espace conducteur</p><h1>Donnez une forme<br><em>à votre route.</em></h1><p class="intro-copy">Choisissez vos étapes, vos horaires et le prix de chaque portion.</p></div>
         <form class="driver-form" id="driver-form">
             <section class="driver-section" aria-labelledby="vehicle-heading">
                 <div class="driver-section-heading"><span class="step-number">01</span><div><p class="eyebrow">La voiture</p><h2 id="vehicle-heading">Votre véhicule</h2></div></div>
-                <div class="driver-fields"><label>Marque<input name="make" placeholder="Ex. Dacia" required maxlength="80"></label><label>Modèle<input name="model" placeholder="Ex. Jogger" required maxlength="80"></label><label>Couleur<input name="color" placeholder="Ex. Vert forêt" required maxlength="40"></label><label>Places disponibles<input name="seat_count" type="number" value="3" min="1" max="8" required></label></div>
+                <div class="driver-fields">
+                    <label class="vehicle-choice">Utiliser un véhicule enregistré
+                        <select name="vehicle_id" id="vehicle-id" aria-describedby="vehicle-help">
+                            <option value="">Ajouter un nouveau véhicule</option>
+                            {% for vehicle in vehicles %}<option value="{{ vehicle.id }}">{{ vehicle.make }} {{ vehicle.model }} · {{ vehicle.color }} · {{ vehicle.seat_count }} places</option>{% endfor %}
+                        </select>
+                    </label>
+                    <p class="section-copy" id="vehicle-help">Réutilisez un véhicule pour éviter de créer un doublon.</p>
+                </div>
+                <div class="driver-fields" id="new-vehicle-fields">
+                    <label>Marque<input name="make" placeholder="Ex. Dacia" maxlength="80"></label><label>Modèle<input name="model" placeholder="Ex. Jogger" maxlength="80"></label><label>Couleur<input name="color" placeholder="Ex. Vert forêt" maxlength="40"></label><label>Places disponibles<input name="seat_count" type="number" value="3" min="1" max="8"></label>
+                </div>
             </section>
             <section class="driver-section" aria-labelledby="stops-heading">
                 <div class="driver-section-heading"><span class="step-number">02</span><div><p class="eyebrow">Le parcours</p><h2 id="stops-heading">Les étapes</h2></div></div>
@@ -35,7 +46,7 @@
             <div class="form-actions"><p class="driver-message" id="driver-message" role="status" aria-live="polite"></p><button class="button button-primary" type="submit">Publier le trajet <span aria-hidden="true">↗</span></button></div>
         </form>
     </main>
-    <footer class="footer wrap"><a class="brand" href="{{ path('home') }}"><span class="brand-mark">↗</span><span>MADAR</span></a><span>La route en commun.</span><span>© 2026 MADAR</span></footer>
+    <footer class="footer wrap"><a class="brand" href="{{ path('home') }}"><img class="brand-mark" src="{{ asset('brand-mark.svg') }}" alt="" aria-hidden="true"><span>MADAR</span></a><span>La route en commun.</span><span>© 2026 MADAR</span></footer>
 </div>
 <template id="stop-template"><div class="stop-row"><label>Ville<select name="city_slug" required>{% for city in cities %}<option value="{{ city.slug }}">{{ city.name }}</option>{% endfor %}</select></label><label class="meeting-point-field">Point de rencontre<select name="meeting_point_id"><option value="">Chargement des points…</option></select></label><label>Arrivée<input name="arrival_at" type="datetime-local" required></label><label>Départ<input name="departure_at" type="datetime-local" required></label><button type="button" class="stop-remove" aria-label="Retirer cette étape" title="Retirer cette étape">×</button></div></template>
 <script src="{{ asset('driver-publish.js') }}" defer></script>

@@ -1,0 +1,64 @@
+/* Home journey redesign: intentionally scoped so the rest of the product keeps its own visual language. */
+.journey-page {
+    --journey-bg: #06191b;
+    --journey-ink: #f4f3e9;
+    --journey-muted: rgba(225, 237, 227, .7);
+    --journey-jade: #9ce5bd;
+    --journey-gold: #f2bd78;
+    position: relative;
+    min-height: 100vh;
+    overflow: clip;
+    color: var(--journey-ink);
+    background: var(--journey-bg);
+}
+.journey-page .journey-backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(circle at 52% 48%, #123c3b 0, #092728 42%, var(--journey-bg) 100%); }
+.journey-page .journey-backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,25,27,.88), rgba(6,25,27,.18) 54%, rgba(6,25,27,.5)); }
+.journey-page #route-scene, .journey-page .journey-fallback { position: absolute; inset: 0; width: 100%; height: 100%; }
+.journey-page #route-scene { display: block; }
+.journey-page .journey-fallback { opacity: .55; }
+.journey-page.scene-ready .journey-fallback { display: none; }
+.journey-page .journey-nav, .journey-page main, .journey-page .journey-footer { position: relative; z-index: 1; }
+.journey-page .journey-nav { border-bottom-color: rgba(220, 244, 225, .16); }
+.journey-page .brand, .journey-page .nav-link { color: var(--journey-ink); }
+.journey-page .nav-link:hover, .journey-page .text-link:hover { color: var(--journey-jade); }
+.journey-page .journey-hero, .journey-page .journey-chapter { min-height: 100svh; display: flex; align-items: center; }
+.journey-page .journey-hero { min-height: calc(100svh - 104px); justify-content: space-between; padding-top: 4.5rem; padding-bottom: 4rem; }
+.journey-page .journey-copy { width: min(100%, 700px); }
+.journey-page .eyebrow { color: var(--journey-jade); }
+.journey-page .eyebrow-dot { background: var(--journey-gold); }
+.journey-page h1, .journey-page h2 { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 400; letter-spacing: -.045em; }
+.journey-page h1 { font-size: clamp(4.5rem, 10vw, 9.5rem); line-height: .86; }
+.journey-page h1 em, .journey-page h2 em { color: var(--journey-gold); }
+.journey-page .hero-lead { max-width: 510px; color: var(--journey-muted); font-size: clamp(1rem, 1.5vw, 1.2rem); line-height: 1.55; margin: 2rem 0 2.4rem; }
+.journey-page .search-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; width: min(100%, 620px); padding: 0; color: var(--journey-ink); background: transparent; border: 0; box-shadow: none; }
+.journey-page .search-field { min-width: 0; padding: .8rem 0; border-bottom: 1px solid rgba(224, 241, 228, .38); }
+.journey-page .search-card .search-field label { color: var(--journey-muted); font-size: .68rem; letter-spacing: .14em; }
+.journey-page .search-card .search-field input, .journey-page .search-card .search-field select { min-height: 2.6rem; padding: .25rem 0; color: var(--journey-ink); background: transparent; border: 0; box-shadow: none; }
+.journey-page .search-field select option { color: #102b2b; }
+.journey-page .search-card .button { grid-column: 1 / -1; justify-self: start; margin-top: .45rem; background: var(--journey-jade); color: #102b2b; }
+.journey-page .journey-chapters { position: relative; }
+.journey-page .journey-chapter { width: min(88vw, 1440px); justify-content: flex-start; padding-top: 8rem; padding-bottom: 8rem; }
+.journey-page .journey-chapter:nth-child(odd) { justify-content: flex-start; }
+.journey-page .chapter-card { position: relative; z-index: 1; width: min(86vw, 1220px); max-width: none; padding: 0; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; opacity: .72; transform: translateY(1.5rem); transition: opacity .7s ease, transform .7s ease; }
+.journey-page .chapter-card::before { content: ""; position: absolute; z-index: -1; top: 8%; left: -8%; width: 72%; height: 76%; border-radius: 50%; background: radial-gradient(ellipse, rgba(6, 25, 27, .72) 0%, rgba(6, 25, 27, .3) 48%, transparent 74%); filter: blur(22px); pointer-events: none; }
+.journey-page .journey-chapter.is-active .chapter-card { opacity: 1; transform: translateY(0); }
+.journey-page .city-name { margin-bottom: 1.8rem; color: var(--journey-gold); font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif; font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; }
+.journey-page .chapter-card h2 { max-width: 1120px; font-size: clamp(3.5rem, 7vw, 7rem); line-height: .92; }
+.journey-page .chapter-card > p:not(.eyebrow) { max-width: 480px; margin: 2rem 0; color: var(--journey-muted); font-size: 1.08rem; line-height: 1.65; }
+.journey-page .chapter-card .text-link { color: var(--journey-jade); }
+.journey-page .journey-footer { border-top-color: rgba(220, 244, 225, .16); color: var(--journey-muted); }
+.journey-page .journey-footer .brand { color: var(--journey-ink); }
+.journey-page .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 700px) {
+    .journey-page .journey-hero { min-height: calc(100svh - 70px); padding-top: 4rem; padding-bottom: 5rem; }
+    .journey-page h1 { font-size: clamp(4rem, 17vw, 6.4rem); }
+    .journey-page .journey-backdrop::after { background: linear-gradient(90deg, rgba(6,25,27,.9), rgba(6,25,27,.35)); }
+    .journey-page .journey-chapter, .journey-page .journey-chapter:nth-child(odd) { width: calc(100% - 2rem); min-height: 95svh; justify-content: flex-start; padding-top: 5rem; padding-bottom: 5rem; }
+    .journey-page .chapter-card { width: 100%; }
+    .journey-page .chapter-card::before { left: -18%; width: 112%; height: 82%; }
+    .journey-page .chapter-card h2 { font-size: clamp(3.2rem, 14vw, 5.2rem); }
+    .journey-page .chapter-card > p:not(.eyebrow) { font-size: 1rem; }
+    .journey-page .search-card { gap: .5rem 1rem; }
+}
+@media (max-width: 380px) { .journey-page .search-card { grid-template-columns: 1fr; } .journey-page .search-card .button { grid-column: 1; width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .journey-page .chapter-card { opacity: 1; transform: none; transition: none; } }

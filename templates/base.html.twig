@@ -1,14 +1,17 @@
 <!doctype html>
-<html>
+<html lang="fr">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="description" content="MADAR — la route en commun. Réservez des portions de trajets régionaux au Maroc.">
         <title>{% block title %}MADAR — La route en commun{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%230e2b2b%22/><path d=%22M16 42 31 18l17 27%22 fill=%22none%22 stroke=%22%23b7e4c7%22 stroke-width=%225%22/><circle cx=%2231%22 cy=%2218%22 r=%224%22 fill=%22%23f4b860%22/></svg>">
+        <link rel="icon" type="image/svg+xml" href="{{ asset('brand-mark.svg') }}">
         {% block stylesheets %}
             <link rel="stylesheet" href="{{ asset('styles.css') }}">
             <link rel="stylesheet" href="{{ asset('facelift.css') }}">
+            <link rel="stylesheet" href="{{ asset('brand-identity.css') }}">
+            <link rel="stylesheet" href="{{ asset('journey-redesign.css') }}">
+            <link rel="stylesheet" href="{{ asset('interaction-polish.css') }}">
         {% endblock %}
 
         {% block javascripts %}

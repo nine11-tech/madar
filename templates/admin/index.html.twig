@@ -2,7 +2,7 @@
 {% block title %}Opérations — MADAR{% endblock %}
 {% block body %}
 <div class="site-shell dashboard-shell">
-    <header class="nav wrap"><a class="brand" href="{{ path('home') }}"><span class="brand-mark">↗</span><span>MADAR</span></a><span class="nav-caption">Back-office opérationnel</span><a class="nav-link" href="{{ path('dashboard') }}">Mon espace <span aria-hidden="true">↗</span></a></header>
+    <header class="nav wrap"><a class="brand" href="{{ path('home') }}"><img class="brand-mark" src="{{ asset('brand-mark.svg') }}" alt="" aria-hidden="true"><span>MADAR</span></a><span class="nav-caption">Back-office opérationnel</span><a class="nav-link" href="{{ path('dashboard') }}">Mon espace <span aria-hidden="true">↗</span></a></header>
     <main class="dashboard wrap admin-main">
         <div class="page-intro"><p class="eyebrow"><span class="eyebrow-dot"></span> Administration</p><h1>Voir ce qui se<br><em>passe sur la route.</em></h1><p class="intro-copy">Vue opérationnelle des vingt entrées les plus récentes par rubrique.</p></div>
         <div class="metric-grid" aria-label="Indicateurs de plateforme">
@@ -35,7 +35,7 @@
             </div></section>
         </div>
     </main>
-    <footer class="footer wrap"><a class="brand" href="{{ path('home') }}"><span class="brand-mark">↗</span><span>MADAR</span></a><span>Accès administrateur journalisé.</span><span>© 2026 MADAR</span></footer>
+    <footer class="footer wrap"><a class="brand" href="{{ path('home') }}"><img class="brand-mark" src="{{ asset('brand-mark.svg') }}" alt="" aria-hidden="true"><span>MADAR</span></a><span>Accès administrateur journalisé.</span><span>© 2026 MADAR</span></footer>
 </div>
 <dialog class="action-dialog" id="review-dialog" aria-labelledby="review-dialog-title"><div class="dialog-head"><p class="eyebrow">Modération</p><button class="dialog-close" type="button" aria-label="Fermer">×</button></div><h2 id="review-dialog-title">Retirer cet avis ?</h2><p>Cette action supprime l’avis de la plateforme et crée un événement d’audit.</p><p id="review-dialog-error" role="alert" aria-live="polite"></p><div class="dialog-actions"><button class="button button-quiet" id="review-dialog-dismiss" type="button">Retour</button><button class="button button-primary" id="review-dialog-confirm" type="button">Retirer l’avis</button></div></dialog>
 <script src="{{ asset('admin.js') }}" defer></script>

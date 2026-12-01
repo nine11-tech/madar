@@ -120,8 +120,10 @@ if (dialog) {
     }));
 
     document.querySelectorAll('[data-review-trip]').forEach((button) => button.addEventListener('click', () => {
-        open('Donner un avis au conducteur');
-        paragraph('Votre avis est disponible après la fin du trajet. Il sera visible dans la réputation du conducteur.');
+        const recipientName = button.dataset.reviewRecipientName;
+        const reviewingPassenger = Boolean(recipientName);
+        open(reviewingPassenger ? `Donner un avis à ${recipientName}` : 'Donner un avis au conducteur');
+        paragraph(reviewingPassenger ? 'Votre avis sur ce passager est disponible après la fin du trajet.' : 'Votre avis est disponible après la fin du trajet. Il sera visible dans la réputation du conducteur.');
         const form = document.createElement('form');
         form.className = 'review-form';
         const ratingLabel = document.createElement('label');

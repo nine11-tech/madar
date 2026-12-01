@@ -1,0 +1,15 @@
+# Décisions métier — MADAR
+
+## Questions officielles
+
+1. **Une place libérée à une étape intermédiaire peut-elle être revendue ?** Oui. La capacité est allouée par segment ; une annulation libère exactement les segments de la portion annulée. Une place peut donc être revendue sur les segments suivants sans rendre disponible un segment déjà consommé.
+2. **Prix d’une portion ?** Somme des prix immuables des segments sélectionnés, multipliée par le nombre de places. Les montants sont stockés en centimes MAD.
+3. **Modification après réservation ?** Les horaires et l’ordre des étapes deviennent contractuels après la première réservation. Le conducteur peut annuler le trajet selon la politique documentée, mais ne peut pas supprimer ou réordonner une étape réservée.
+4. **Plusieurs places ?** Oui, dans une seule réservation, avec validation atomique de chaque segment et un maximum configurable par commande.
+5. **Qui note qui, et quand ?** Un passager peut noter le conducteur et le conducteur peut noter un passager ayant participé. Le trajet doit être terminé, la réservation doit être confirmée/completée, et une relation ne peut être notée qu’une fois.
+
+## Alternatives écartées
+
+- Compteur global de places : incorrect pour les portions et vulnérable à la concurrence.
+- Disponibilité calculée uniquement en JavaScript ou Redis : non autoritative.
+- Modification libre d’un trajet réservé : risque de rupture de contrat ; annulabilité explicite préférée.

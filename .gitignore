@@ -1,0 +1,9 @@
+/vendor/
+/.env.local
+/.env.*.local
+/var/
+/public/bundles/
+/node_modules/
+/assets/build/
+/.phpunit.result.cache
+/.idea/

@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    environment:
+      APP_ENV: dev
+      APP_SECRET: ${APP_SECRET:-local-only-change-me}
+      DATABASE_URL: mysql://madar:madar@database:3306/madar?serverVersion=8.4&charset=utf8mb4
+    ports: ["8080:8000"]
+    depends_on:
+      database:
+        condition: service_healthy
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: madar
+      MYSQL_USER: madar
+      MYSQL_PASSWORD: madar
+      MYSQL_ROOT_PASSWORD: local-root-only
+    volumes: ["madar_db:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -plocal-root-only"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  madar_db:

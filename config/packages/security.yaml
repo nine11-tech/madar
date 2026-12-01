@@ -37,6 +37,8 @@ security:
         - { path: ^/api/register$, roles: PUBLIC_ACCESS }
         - { path: ^/api/trips, roles: PUBLIC_ACCESS }
         - { path: ^/api/bookings, roles: ROLE_USER }
+        - { path: ^/api/vehicles, roles: ROLE_USER }
+        - { path: ^/api/driver, roles: ROLE_USER }
 
 when@test:
     security:

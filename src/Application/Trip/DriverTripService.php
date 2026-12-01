@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Trip;
+
+use App\Shared\IdGenerator;
+use DateTimeImmutable;
+use DateTimeZone;
+use Doctrine\DBAL\Connection;
+
+final class DriverTripService
+{
+    public function __construct(private readonly Connection $connection) {}
+
+    /** @return array{id: string, vehicle_id: string, segment_count: int} */
+    public function addVehicle(string $ownerId, string $make, string $model, string $color, int $seatCount): array
+    {
+        $make = trim($make);
+        $model = trim($model);
+        $color = trim($color);
+        if ($make === '' || mb_strlen($make) > 80 || $model === '' || mb_strlen($model) > 80 || $color === '' || mb_strlen($color) > 40) {
+            throw DriverTripException::invalid('Informations véhicule invalides.');
+        }
+        if ($seatCount < 1 || $seatCount > 8) {
+            throw DriverTripException::invalid('Le véhicule doit proposer entre 1 et 8 places.');
+        }
+
+        $id = IdGenerator::uuid();
+        $this->connection->insert('vehicles', [
+            'id' => $id,
+            'owner_id' => $ownerId,
+            'make' => $make,
+            'model' => $model,
+            'color' => $color,
+            'seat_count' => $seatCount,
+            'created_at' => $this->now(),
+        ]);
+
+        return ['id' => $id, 'vehicle_id' => $id, 'segment_count' => 0];
+    }
+
+    /** @param list<array{city_slug: string, arrival_at: string, departure_at: string}> $stops */
+    /** @param list<int> $segmentPrices */
+    public function publish(string $driverId, string $vehicleId, string $departureAt, array $stops, array $segmentPrices): array
+    {
+        if (count($stops) < 2 || count($stops) > 10 || count($segmentPrices) !== count($stops) - 1) {
+            throw DriverTripException::invalid('Un trajet doit contenir au moins deux étapes et un prix par segment.');
+        }
+        $vehicle = $this->connection->fetchAssociative('SELECT id, seat_count FROM vehicles WHERE id = ? AND owner_id = ?', [$vehicleId, $driverId]);
+        if ($vehicle === false) {
+            throw DriverTripException::invalid('Véhicule introuvable ou non détenu.');
+        }
+        $departure = $this->parseDate($departureAt, 'Départ invalide.');
+        if ($departure <= new DateTimeImmutable('now', new DateTimeZone('UTC'))) {
+            throw DriverTripException::invalid('Le départ doit être dans le futur.');
+        }
+
+        $cityIds = [];
+        $parsedStops = [];
+        $previousDeparture = null;
+        foreach ($stops as $index => $stop) {
+            $slug = strtolower(trim($stop['city_slug'] ?? ''));
+            $city = $this->connection->fetchAssociative('SELECT id FROM cities WHERE slug = ?', [$slug]);
+            if ($city === false || isset($cityIds[$city['id']])) {
+                throw DriverTripException::invalid('Étape inconnue ou répétée.');
+            }
+            $arrival = $this->parseDate($stop['arrival_at'] ?? '', 'Horaire d’arrivée invalide.');
+            $stopDeparture = $this->parseDate($stop['departure_at'] ?? '', 'Horaire de départ invalide.');
+            if ($stopDeparture < $arrival || ($previousDeparture !== null && $arrival < $previousDeparture) || ($index === 0 && $arrival < $departure)) {
+                throw DriverTripException::invalid('Les horaires des étapes doivent être croissants.');
+            }
+            $cityIds[$city['id']] = true;
+            $parsedStops[] = ['city_id' => $city['id'], 'arrival' => $arrival, 'departure' => $stopDeparture];
+            $previousDeparture = $stopDeparture;
+        }
+        foreach ($segmentPrices as $price) {
+            if ($price < 0 || $price > 1000000) {
+                throw DriverTripException::invalid('Prix de segment invalide.');
+            }
+        }
+
+        return $this->connection->transactional(function () use ($driverId, $vehicleId, $vehicle, $departure, $parsedStops, $segmentPrices): array {
+            $tripId = IdGenerator::uuid();
+            $now = $this->now();
+            $this->connection->insert('trips', [
+                'id' => $tripId,
+                'driver_id' => $driverId,
+                'vehicle_id' => $vehicleId,
+                'status' => 'scheduled',
+                'departure_at' => $departure->format('Y-m-d H:i:s.u'),
+                'created_at' => $now,
+            ]);
+            $stopIds = [];
+            foreach ($parsedStops as $position => $stop) {
+                $stopId = IdGenerator::uuid();
+                $stopIds[] = $stopId;
+                $this->connection->insert('trip_stops', [
+                    'id' => $stopId,
+                    'trip_id' => $tripId,
+                    'city_id' => $stop['city_id'],
+                    'position' => $position,
+                    'arrival_at' => $stop['arrival']->format('Y-m-d H:i:s.u'),
+                    'departure_at' => $stop['departure']->format('Y-m-d H:i:s.u'),
+                ]);
+            }
+            foreach ($segmentPrices as $sequence => $price) {
+                $this->connection->insert('trip_segments', [
+                    'id' => IdGenerator::uuid(),
+                    'trip_id' => $tripId,
+                    'origin_stop_id' => $stopIds[$sequence],
+                    'destination_stop_id' => $stopIds[$sequence + 1],
+                    'sequence_no' => $sequence,
+                    'capacity' => $vehicle['seat_count'],
+                    'price_minor_units' => $price,
+                ]);
+            }
+
+            return ['id' => $tripId, 'vehicle_id' => $vehicleId, 'segment_count' => count($segmentPrices)];
+        });
+    }
+
+    /** @return array{trip_id: string, cancelled_bookings: int, refunded_minor_units: int} */
+    public function cancel(string $driverId, string $tripId): array
+    {
+        return $this->connection->transactional(function () use ($driverId, $tripId): array {
+            $trip = $this->connection->fetchAssociative('SELECT id, driver_id, status FROM trips WHERE id = ? FOR UPDATE', [$tripId]);
+            if ($trip === false || $trip['driver_id'] !== $driverId) {
+                throw DriverTripException::invalid('Trajet introuvable ou non détenu.');
+            }
+            if ($trip['status'] === 'cancelled') {
+                return ['trip_id' => $tripId, 'cancelled_bookings' => 0, 'refunded_minor_units' => 0];
+            }
+            if ($trip['status'] !== 'scheduled') {
+                throw DriverTripException::invalid('Ce trajet ne peut plus être annulé.');
+            }
+
+            $refunded = (int) $this->connection->fetchOne("SELECT COALESCE(SUM(total_minor_units), 0) FROM bookings WHERE trip_id = ? AND status = 'confirmed'", [$tripId]);
+            $cancelled = (int) $this->connection->fetchOne("SELECT COUNT(*) FROM bookings WHERE trip_id = ? AND status = 'confirmed'", [$tripId]);
+            $this->connection->executeStatement("UPDATE bookings SET status = 'cancelled', cancelled_at = UTC_TIMESTAMP(6) WHERE trip_id = ? AND status = 'confirmed'", [$tripId]);
+            $this->connection->executeStatement("UPDATE simulated_payments p JOIN bookings b ON b.id = p.booking_id SET p.status = 'refunded' WHERE b.trip_id = ? AND b.status = 'cancelled' AND p.status = 'succeeded'", [$tripId]);
+            $this->connection->executeStatement("UPDATE trips SET status = 'cancelled' WHERE id = ?", [$tripId]);
+
+            return ['trip_id' => $tripId, 'cancelled_bookings' => $cancelled, 'refunded_minor_units' => $refunded];
+        });
+    }
+
+    private function parseDate(string $value, string $message): DateTimeImmutable
+    {
+        try {
+            $date = new DateTimeImmutable($value, new DateTimeZone('UTC'));
+        } catch (\Exception) {
+            throw DriverTripException::invalid($message);
+        }
+        if ((int) $date->format('Y') < 2026) {
+            throw DriverTripException::invalid($message);
+        }
+
+        return $date->setTimezone(new DateTimeZone('UTC'));
+    }
+
+    private function now(): string
+    {
+        return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+    }
+}

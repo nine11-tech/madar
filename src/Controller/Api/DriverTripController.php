@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Api;
+
+use App\Application\Trip\DriverTripException;
+use App\Application\Trip\DriverTripService;
+use App\Security\AuthenticatedUser;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class DriverTripController extends AbstractController
+{
+    public function __construct(private readonly DriverTripService $trips) {}
+
+    #[Route('/api/vehicles', name: 'api_vehicle_create', methods: ['POST'])]
+    public function vehicle(Request $request): JsonResponse
+    {
+        try {
+            $payload = $request->toArray();
+            $vehicle = $this->trips->addVehicle($this->user()->getId(), (string) ($payload['make'] ?? ''), (string) ($payload['model'] ?? ''), (string) ($payload['color'] ?? ''), (int) ($payload['seat_count'] ?? 0));
+        } catch (DriverTripException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (\JsonException) {
+            return new JsonResponse(['error' => 'JSON invalide.'], JsonResponse::HTTP_BAD_REQUEST);
+        }
+
+        return new JsonResponse(['data' => $vehicle], JsonResponse::HTTP_CREATED);
+    }
+
+    #[Route('/api/driver/trips', name: 'api_driver_trip_create', methods: ['POST'])]
+    public function trip(Request $request): JsonResponse
+    {
+        try {
+            $payload = $request->toArray();
+            $result = $this->trips->publish($this->user()->getId(), (string) ($payload['vehicle_id'] ?? ''), (string) ($payload['departure_at'] ?? ''), $payload['stops'] ?? [], $payload['segment_prices'] ?? []);
+        } catch (DriverTripException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (\JsonException) {
+            return new JsonResponse(['error' => 'JSON invalide.'], JsonResponse::HTTP_BAD_REQUEST);
+        }
+
+        return new JsonResponse(['data' => $result], JsonResponse::HTTP_CREATED);
+    }
+
+    #[Route('/api/driver/trips/{id}', name: 'api_driver_trip_cancel', methods: ['DELETE'])]
+    public function cancel(string $id): JsonResponse
+    {
+        try {
+            $result = $this->trips->cancel($this->user()->getId(), $id);
+        } catch (DriverTripException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_FORBIDDEN);
+        }
+
+        return new JsonResponse(['data' => $result]);
+    }
+
+    private function user(): AuthenticatedUser
+    {
+        $user = $this->getUser();
+        if (!$user instanceof AuthenticatedUser) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $user;
+    }
+}

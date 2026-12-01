@@ -20,7 +20,7 @@ final class ApiTest extends WebTestCase
     {
         $this->client = self::createClient();
         $this->db = self::getContainer()->get('doctrine.dbal.default_connection');
-        foreach (['idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'cities', 'users'] as $table) {
+        foreach (['idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'vehicles', 'cities', 'users'] as $table) {
             $this->db->executeStatement('DELETE FROM '.$table);
         }
     }
@@ -33,7 +33,7 @@ final class ApiTest extends WebTestCase
             'password' => 'a-strong-password-123',
         ], JSON_THROW_ON_ERROR));
 
-        self::assertResponseStatusCodeSame(201);
+        self::assertSame(201, $this->client->getResponse()->getStatusCode(), $this->client->getResponse()->getContent());
         self::assertSame('new-user@test.local', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['email']);
 
         $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode([
@@ -73,6 +73,26 @@ final class ApiTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(201);
         self::assertSame(3500, json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['total_minor_units']);
+    }
+
+    public function testAuthenticatedDriverCanPublishVehicleAndMultiStopTrip(): void
+    {
+        $future = new DateTimeImmutable('+1 day', new DateTimeZone('UTC'));
+        foreach ([['city-a', 'Agadir', 'agadir'], ['city-b', 'Essaouira', 'essaouira'], ['city-c', 'Marrakech', 'marrakech']] as $city) {
+            $this->db->insert('cities', ['id' => $city[0], 'name' => $city[1], 'slug' => $city[2], 'latitude' => 30, 'longitude' => -9]);
+        }
+        $this->client->request(Request::METHOD_POST, '/api/register', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'driver-new@test.local', 'display_name' => 'Driver', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+        $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'driver-new@test.local', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+
+        $this->client->request(Request::METHOD_POST, '/api/vehicles', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['make' => 'Dacia', 'model' => 'Logan', 'color' => 'Vert forêt', 'seat_count' => 3], JSON_THROW_ON_ERROR));
+        self::assertSame(201, $this->client->getResponse()->getStatusCode(), $this->client->getResponse()->getContent());
+        $vehicleId = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['vehicle_id'];
+        $times = [$future->format(DATE_ATOM), $future->modify('+2 hours')->format(DATE_ATOM), $future->modify('+4 hours')->format(DATE_ATOM)];
+
+        $this->client->request(Request::METHOD_POST, '/api/driver/trips', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['vehicle_id' => $vehicleId, 'departure_at' => $times[0], 'stops' => [['city_slug' => 'agadir', 'arrival_at' => $times[0], 'departure_at' => $times[0]], ['city_slug' => 'essaouira', 'arrival_at' => $times[1], 'departure_at' => $times[1]], ['city_slug' => 'marrakech', 'arrival_at' => $times[2], 'departure_at' => $times[2]]], 'segment_prices' => [3500, 4500]], JSON_THROW_ON_ERROR));
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(2, json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['segment_count']);
     }
 
     public function testPublicTripSearchReturnsOnlyAvailablePortions(): void

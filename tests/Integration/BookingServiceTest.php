@@ -6,6 +6,7 @@ namespace App\Tests\Integration;
 
 use App\Application\Booking\BookingException;
 use App\Application\Booking\BookingService;
+use App\Application\Trip\DriverTripService;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -22,7 +23,7 @@ final class BookingServiceTest extends KernelTestCase
         $this->db = self::getContainer()->get('doctrine.dbal.default_connection');
         $this->bookings = new BookingService($this->db);
 
-        foreach (['idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'cities', 'users'] as $table) {
+        foreach (['idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'vehicles', 'cities', 'users'] as $table) {
             $this->db->executeStatement('DELETE FROM '.$table);
         }
         $now = $this->now();
@@ -103,6 +104,18 @@ final class BookingServiceTest extends KernelTestCase
 
         $this->expectException(BookingException::class);
         $this->bookings->cancel('passenger-2', $booking->bookingId);
+    }
+
+    public function testDriverCancellationRefundsAllConfirmedBookingsAtomically(): void
+    {
+        $booking = $this->bookings->book('passenger', 'trip-1', 0, 2, 1, 'driver-cancel-booking-1');
+        $result = (new DriverTripService($this->db))->cancel('driver', 'trip-1');
+
+        self::assertSame(1, $result['cancelled_bookings']);
+        self::assertSame($booking->totalMinorUnits, $result['refunded_minor_units']);
+        self::assertSame('cancelled', $this->db->fetchOne('SELECT status FROM trips WHERE id = ?', ['trip-1']));
+        self::assertSame('refunded', $this->db->fetchOne('SELECT status FROM simulated_payments WHERE booking_id = ?', [$booking->bookingId]));
+        self::assertSame(0, (new DriverTripService($this->db))->cancel('driver', 'trip-1')['cancelled_bookings']);
     }
 
     private function now(): string

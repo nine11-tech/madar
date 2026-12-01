@@ -22,9 +22,11 @@ Dernière mise à jour : 2026-12-01.
 - Test manuel de concurrence : deux réservations concurrentes de la dernière place, une seule acceptée.
 - Annulation passager vérifiée : libération de la portion, remboursement simulé, répétition sans double effet et refus d’un autre passager.
 - HTTP API vérifiée : inscription, connexion JSON/session, recherche publique et refus d’une réservation non authentifiée.
+- Publication conducteur vérifiée : véhicule détenu, trajet multi-étapes, capacité propagée aux segments et prix par portion.
+- Annulation conducteur vérifiée : toutes les réservations confirmées sont annulées et remboursées atomiquement.
 
 ## P0 suivant
 
-1. Ajouter la publication de trajets et la gestion des véhicules.
-2. Ajouter l’annulation conducteur, les règles de revue et les notifications.
+1. Ajouter les règles de revue et les notifications.
+2. Ajouter la géolocalisation/routage avec dégradation contrôlée.
 3. Livrer les parcours UI et l’environnement Compose.

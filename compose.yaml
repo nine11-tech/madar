@@ -4,6 +4,7 @@ services:
     environment:
       APP_ENV: prod
       APP_SECRET: ${APP_SECRET:-local-only-change-me}
+      MADAR_ALLOW_INSECURE_DEFAULTS: "1"
       DATABASE_URL: mysql://madar:madar@database:3306/madar?serverVersion=8.4&charset=utf8mb4
     ports: ["8080:8000"]
     depends_on:

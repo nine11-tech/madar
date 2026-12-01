@@ -5,6 +5,7 @@ services:
     bind:
       string $nominatimBaseUrl: '%env(NOMINATIM_BASE_URL)%'
       string $osrmBaseUrl: '%env(OSRM_BASE_URL)%'
+      string $environment: '%kernel.environment%'
   App\:
     resource: '../src/'
     exclude: '../src/{DependencyInjection,Entity,Kernel.php}'

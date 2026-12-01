@@ -28,9 +28,11 @@ Dernière mise à jour : 2026-12-01.
 - Surface web vérifiée : landing page française responsive, formulaire de recherche et résultats liés au moteur réel.
 - Routage vérifié par tests déterministes : client OSRM configuré, géométrie, cache, timeouts et réponse indisponible ; endpoint de prévisualisation avec attribution OSM.
 - Health readiness MySQL et headers CSP, anti-frame, `nosniff`, referrer et permissions vérifiés par test fonctionnel.
+- Seed `app:demo:seed` vérifié deux fois avec succès et sans doublons ; il est refusé hors de `APP_ENV=demo`.
+- Garde de démarrage conteneur vérifiée : les secrets par défaut sont refusés en production, tandis que le profil Compose local reste lançable explicitement.
 
 ## P0 suivant
 
 1. Ajouter les parcours dashboard passager/conducteur et l’administration.
-2. Ajouter les données de démonstration reproductibles et les notifications utiles.
+2. Ajouter les notifications utiles et les manifestes conducteur.
 3. Finaliser CI/CD, packaging production, scans et preuves de déploiement.

@@ -7,7 +7,10 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY composer.json composer.lock* ./
 RUN composer install --no-dev --prefer-dist --no-progress --no-interaction --no-scripts
 COPY . .
+COPY docker/entrypoint.sh /usr/local/bin/madar-entrypoint
+RUN chmod 0555 /usr/local/bin/madar-entrypoint
 RUN composer dump-autoload --classmap-authoritative --no-dev \
     && APP_ENV=prod php bin/console cache:clear --no-warmup
 EXPOSE 8000
+ENTRYPOINT ["madar-entrypoint"]
 CMD ["php", "-S", "0.0.0.0:8000", "-t", "public"]

@@ -19,6 +19,17 @@ Initialiser le schéma sur une base vide :
 docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction
 ```
 
+Pour charger les données synthétiques reproductibles, démarrer un environnement explicitement nommé `demo` :
+
+```bash
+docker compose run --rm \
+  -e APP_ENV=demo \
+  -e APP_SECRET=demo-only-secret \
+  app php bin/console app:demo:seed --env=demo
+```
+
+Les comptes sont `demo-driver@madar.local` et `demo-passenger@madar.local`. Le mot de passe `MadarDemo2026!` est réservé à la démonstration locale et ne doit pas être réutilisé ailleurs.
+
 ## Vérifications
 
 ```bash
@@ -36,7 +47,7 @@ docker run --rm --network madar_default \
   -v "$PWD":/app -w /app madar-app php vendor/bin/phpunit --testdox
 ```
 
-Les comptes de démonstration seront ajoutés uniquement dans l’environnement `demo`, jamais par défaut en production. Le seed déterministe est encore à finaliser ; ne pas utiliser de comptes de démonstration implicites en production.
+Le seed déterministe est limité à l’environnement `demo`, jamais exécuté automatiquement en production.
 
 ## Routage
 

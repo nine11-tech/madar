@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Application\Trip\TripSearchService;
+use InvalidArgumentException;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class SearchController extends AbstractController
+{
+    public function __construct(private readonly TripSearchService $search) {}
+
+    #[Route('/search', name: 'search', methods: ['GET'])]
+    public function __invoke(Request $request): Response
+    {
+        $origin = (string) $request->query->get('origin', '');
+        $destination = (string) $request->query->get('destination', '');
+        $date = $request->query->get('date');
+        $trips = [];
+        $error = null;
+        if ($origin !== '' || $destination !== '') {
+            try {
+                $trips = $this->search->search($origin, $destination, is_string($date) && $date !== '' ? $date : null);
+            } catch (InvalidArgumentException $exception) {
+                $error = $exception->getMessage();
+            }
+        }
+
+        return $this->render('search/index.html.twig', [
+            'origin' => $origin,
+            'destination' => $destination,
+            'date' => is_string($date) ? $date : '',
+            'trips' => $trips,
+            'error' => $error,
+        ]);
+    }
+}

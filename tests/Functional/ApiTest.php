@@ -115,4 +115,19 @@ final class ApiTest extends WebTestCase
         self::assertCount(1, $data);
         self::assertSame(2, (int) $data[0]['available_seats']);
     }
+
+    public function testLandingAndSearchPagesRenderAccessibleFrenchSurface(): void
+    {
+        $this->db->insert('cities', ['id' => 'city-a', 'name' => 'Agadir', 'slug' => 'agadir', 'latitude' => 30, 'longitude' => -9]);
+        $this->db->insert('cities', ['id' => 'city-b', 'name' => 'Marrakech', 'slug' => 'marrakech', 'latitude' => 31, 'longitude' => -8]);
+
+        $this->client->request(Request::METHOD_GET, '/');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('La route', $this->client->getResponse()->getContent());
+        self::assertStringContainsString('Choisir une ville', $this->client->getResponse()->getContent());
+
+        $this->client->request(Request::METHOD_GET, '/search?origin=agadir&destination=marrakech');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Aucun trajet', $this->client->getResponse()->getContent());
+    }
 }

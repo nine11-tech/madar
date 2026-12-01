@@ -25,9 +25,10 @@ Dernière mise à jour : 2026-12-01.
 - Publication conducteur vérifiée : véhicule détenu, trajet multi-étapes, capacité propagée aux segments et prix par portion.
 - Annulation conducteur vérifiée : toutes les réservations confirmées sont annulées et remboursées atomiquement.
 - Cycle terminé et avis vérifiés : clôture conducteur, participation réelle, auto-évaluation interdite et unicité de la relation.
+- Surface web vérifiée : landing page française responsive, formulaire de recherche et résultats liés au moteur réel.
 
 ## P0 suivant
 
 1. Ajouter les notifications et les parcours dashboard.
 2. Ajouter la géolocalisation/routage avec dégradation contrôlée.
-3. Livrer les parcours UI et l’environnement Compose.
+3. Ajouter l’outillage CI/CD, les headers et le packaging de déploiement.

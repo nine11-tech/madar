@@ -191,6 +191,10 @@ final class ApiTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/api/me');
         self::assertResponseIsSuccessful();
         self::assertSame('admin-check@test.local', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['email']);
+        $this->client->request(Request::METHOD_PATCH, '/api/me', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['display_name' => 'Profil actualisé', 'roles' => ['ROLE_ADMIN']], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        self::assertSame('Profil actualisé', $this->db->fetchOne('SELECT display_name FROM users WHERE email = ?', ['admin-check@test.local']));
+        self::assertSame('["ROLE_USER"]', $this->db->fetchOne('SELECT roles FROM users WHERE email = ?', ['admin-check@test.local']));
         $this->client->request(Request::METHOD_GET, '/admin');
         self::assertResponseStatusCodeSame(403);
         $this->client->request(Request::METHOD_DELETE, '/api/admin/reviews/nonexistent-review');

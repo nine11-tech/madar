@@ -26,6 +26,7 @@ final class DashboardController extends AbstractController
 
         return $this->render('dashboard/index.html.twig', [
             'email' => $user->getUserIdentifier(),
+            'displayName' => (string) $this->connection->fetchOne('SELECT display_name FROM users WHERE id = ?', [$user->getId()]),
             'analytics' => $this->analytics->forDriver($user->getId()),
             'bookings' => $this->connection->fetchAllAssociative(<<<'SQL'
 SELECT b.id, b.status, b.total_minor_units, b.quantity, t.id AS trip_id, t.driver_id, t.departure_at,

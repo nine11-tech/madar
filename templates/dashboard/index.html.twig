@@ -38,6 +38,7 @@
                 {% else %}<div class="empty-state compact empty-dark"><h3>Votre première route commence ici.</h3><p>Ajoutez des étapes et partagez les places disponibles.</p><a class="button button-primary" href="{{ path('driver_publish') }}">Publier un trajet ↗</a></div>{% endfor %}
             </section>
         </div>
+        <section class="panel profile-panel" aria-labelledby="profile-heading"><div><p class="eyebrow">Compte</p><h2 id="profile-heading">Mon profil</h2><p>Le nom affiché sur vos trajets et réservations.</p></div><form id="profile-form"><label>Nom affiché<input name="display_name" value="{{ displayName }}" required maxlength="120" autocomplete="name"></label><label>Adresse e-mail<input value="{{ email }}" type="email" disabled aria-describedby="email-hint"></label><small id="email-hint">L’adresse e-mail ne se modifie pas ici.</small><p id="profile-message" role="status" aria-live="polite"></p><button class="button button-primary" type="submit">Enregistrer le profil ↗</button></form></section>
     </main>
     <footer class="footer wrap"><a class="brand" href="{{ path('home') }}"><span class="brand-mark">↗</span><span>MADAR</span></a><span>La route en commun.</span><span>© 2026 MADAR</span></footer>
 </div>
@@ -49,4 +50,5 @@
     <div class="dialog-actions"><button class="button button-quiet" type="button" id="dialog-dismiss">Retour</button><button class="button button-primary" type="button" id="dialog-confirm" hidden>Confirmer</button></div>
 </dialog>
 <script src="{{ asset('dashboard.js') }}" defer></script>
+<script src="{{ asset('profile.js') }}" defer></script>
 {% endblock %}

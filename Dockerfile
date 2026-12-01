@@ -31,3 +31,7 @@ CMD ["php", "-S", "0.0.0.0:8000", "-t", "public"]
 FROM runtime AS test
 RUN composer install --prefer-dist --no-progress --no-interaction
 CMD ["php", "vendor/bin/phpunit", "--testdox"]
+
+# Keep the production/runtime image as the default target for Compose and
+# release builds; the test profile opts into the test target explicitly.
+FROM runtime AS release

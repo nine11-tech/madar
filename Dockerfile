@@ -5,7 +5,7 @@ RUN npm ci
 COPY assets ./assets
 RUN npm run build
 
-FROM php:8.4-cli-bookworm AS runtime
+FROM php:8.4-fpm-bookworm AS runtime
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip libicu-dev libzip-dev \
     && docker-php-ext-install intl pdo_mysql opcache \
@@ -15,10 +15,13 @@ COPY composer.json composer.lock* ./
 RUN composer install --no-dev --prefer-dist --no-progress --no-interaction --no-scripts
 COPY . .
 COPY --from=frontend /app/public/build ./public/build
+# Keep an immutable copy available when production mounts the shared public volume.
+RUN cp -a public public-dist
 COPY docker/entrypoint.sh /usr/local/bin/madar-entrypoint
 RUN chmod 0555 /usr/local/bin/madar-entrypoint
 RUN composer dump-autoload --classmap-authoritative --no-dev \
-    && APP_ENV=prod php bin/console cache:clear --no-warmup
-EXPOSE 8000
+    && APP_ENV=prod php bin/console cache:clear --no-warmup \
+    && chown -R www-data:www-data var
+EXPOSE 9000
 ENTRYPOINT ["madar-entrypoint"]
 CMD ["php", "-S", "0.0.0.0:8000", "-t", "public"]

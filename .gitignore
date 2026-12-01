@@ -8,6 +8,7 @@
 /public/build/
 /.phpunit.result.cache
 /.idea/
+/backups/
 
 ###> symfony/framework-bundle ###
 /.env.local

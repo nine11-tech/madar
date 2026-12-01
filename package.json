@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "build": "esbuild assets/route-scene.js --bundle --minify --format=iife --target=es2020 --outfile=public/build/route-scene.js"
+    "build": "esbuild assets/route-scene.js --bundle --minify --format=iife --target=es2020 --sourcemap=linked --outfile=public/build/route-scene.js"
   },
   "dependencies": {
     "three": "^0.187.0"

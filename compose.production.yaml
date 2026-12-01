@@ -1,6 +1,6 @@
 services:
   app:
-    image: ${MADAR_IMAGE:-ghcr.io/nine11-tech/madar:latest}
+    image: ${MADAR_IMAGE_REPOSITORY:?set MADAR_IMAGE_REPOSITORY}@sha256:${MADAR_IMAGE_DIGEST:?set MADAR_IMAGE_DIGEST to a 64-character SHA-256 digest}
     environment:
       APP_ENV: prod
       APP_DEBUG: "0"
@@ -8,18 +8,22 @@ services:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
       DEFAULT_URI: ${DEFAULT_URI:?set DEFAULT_URI}
       MADAR_ALLOW_INSECURE_DEFAULTS: "0"
-      NOMINATIM_BASE_URL: ${NOMINATIM_BASE_URL:-https://nominatim.openstreetmap.org}
-      OSRM_BASE_URL: ${OSRM_BASE_URL:-https://router.project-osrm.org}
-    expose: ["8000"]
+      MADAR_PUBLIC_VOLUME: "1"
+      NOMINATIM_BASE_URL: ${NOMINATIM_BASE_URL:?set NOMINATIM_BASE_URL to an approved production provider}
+      OSRM_BASE_URL: ${OSRM_BASE_URL:?set OSRM_BASE_URL to an approved production provider}
+    command: ["php-fpm", "-F"]
+    expose: ["9000"]
+    volumes:
+      - madar_public:/app/public
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/health/live') === false ? 1 : 0);"]
+      test: ["CMD", "php", "-r", "$$s=@fsockopen('127.0.0.1',9000); exit($$s===false?1:0);"]
       interval: 15s
       timeout: 5s
       retries: 5
 
   proxy:
-    image: caddy:2.10.2-alpine
+    image: ${MADAR_PROXY_IMAGE_REPOSITORY:?set MADAR_PROXY_IMAGE_REPOSITORY}@sha256:${MADAR_PROXY_IMAGE_DIGEST:?set MADAR_PROXY_IMAGE_DIGEST to a 64-character SHA-256 digest}
     environment:
       MADAR_HOSTNAME: ${MADAR_HOSTNAME:?set MADAR_HOSTNAME}
     depends_on:
@@ -30,10 +34,17 @@ services:
       - "443:443"
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - madar_public:/app/public:ro
       - caddy_data:/data
       - caddy_config:/config
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --no-check-certificate --header=\"Host: $${MADAR_HOSTNAME}\" https://127.0.0.1/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
 volumes:
+  madar_public:
   caddy_data:
   caddy_config:

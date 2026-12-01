@@ -31,7 +31,7 @@
             </section>
             <aside class="fare-panel" aria-labelledby="fare-heading">
                 <p class="eyebrow">Votre conducteur</p>
-                <h2 id="fare-heading">{{ detail.trip.driver_name }}</h2>
+                <h2 id="fare-heading"><a class="profile-link" href="{{ path('public_driver_profile', {id: detail.trip.driver_id}) }}">{{ detail.trip.driver_name }} ↗</a></h2>
                 <p class="muted">{% if detail.trip.make %}{{ detail.trip.make }} {{ detail.trip.model }} · {{ detail.trip.color }}{% else %}Profil conducteur MADAR{% endif %}</p>
                 <div class="fare-lines" aria-label="Tarifs par portion">
                     {% for segment in detail.segments %}

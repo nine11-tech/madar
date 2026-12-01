@@ -25,3 +25,9 @@ RUN composer dump-autoload --classmap-authoritative --no-dev \
 EXPOSE 9000
 ENTRYPOINT ["madar-entrypoint"]
 CMD ["php", "-S", "0.0.0.0:8000", "-t", "public"]
+
+# Test image: retains the production build layers but adds PHPUnit and the
+# other development tools. It is never used by the runtime or release image.
+FROM runtime AS test
+RUN composer install --prefer-dist --no-progress --no-interaction
+CMD ["php", "vendor/bin/phpunit", "--testdox"]

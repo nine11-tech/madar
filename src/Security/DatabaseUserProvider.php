@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Security;
 
-use Doctrine\DBAL\Connection;
+use App\Repository\UserRepository;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -13,26 +13,18 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
 
 final class DatabaseUserProvider implements UserProviderInterface
 {
-    public function __construct(private readonly Connection $connection) {}
+    public function __construct(private readonly UserRepository $users) {}
 
     public function loadUserByIdentifier(string $identifier): UserInterface
     {
-        $user = $this->connection->fetchAssociative(
-            'SELECT id, email, password_hash, roles FROM users WHERE email = ?',
-            [$identifier],
-        );
-        if ($user === false) {
+        $user = $this->users->findByEmail($identifier);
+        if ($user === null) {
             $exception = new UserNotFoundException();
             $exception->setUserIdentifier($identifier);
             throw $exception;
         }
 
-        return new AuthenticatedUser(
-            (string) $user['id'],
-            (string) $user['email'],
-            (string) $user['password_hash'],
-            json_decode((string) $user['roles'], true, 512, JSON_THROW_ON_ERROR),
-        );
+        return new AuthenticatedUser($user->getId(), $user->getEmail(), $user->getPasswordHash(), $user->getRoles());
     }
 
     public function refreshUser(UserInterface $user): UserInterface

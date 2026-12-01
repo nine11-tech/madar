@@ -31,16 +31,16 @@ final class TripSearchService
         $parameters = [$originSlug, $destinationSlug];
         $dateClause = '';
         if ($date !== null) {
-            $day = DateTimeImmutable::createFromFormat('!Y-m-d', $date, new DateTimeZone('UTC'));
+            $day = DateTimeImmutable::createFromFormat('!Y-m-d', $date, new DateTimeZone('Africa/Casablanca'));
             if ($day === false || $day->format('Y-m-d') !== $date) {
                 throw new InvalidArgumentException('Date invalide.');
             }
-            $parameters[] = $day->format('Y-m-d H:i:s');
-            $parameters[] = $day->modify('+1 day')->format('Y-m-d H:i:s');
-            $dateClause = ' AND t.departure_at >= ? AND t.departure_at < ?';
+            $parameters[] = $day->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+            $parameters[] = $day->modify('+1 day')->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+            $dateClause = ' AND os.departure_at >= ? AND os.departure_at < ?';
         } else {
             $parameters[] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s');
-            $dateClause = ' AND t.departure_at >= ?';
+            $dateClause = ' AND os.departure_at >= ?';
         }
         $parameters[] = $passengers;
 
@@ -69,7 +69,7 @@ SQL;
         $sql .= <<<'SQL'
 GROUP BY t.id, t.departure_at, os.position, ds.position, oc.name, dc.name
 HAVING MIN(ts.capacity - COALESCE(active.reserved_quantity, 0)) >= ?
-ORDER BY t.departure_at ASC
+ORDER BY os.departure_at ASC
 LIMIT 50
 SQL;
 

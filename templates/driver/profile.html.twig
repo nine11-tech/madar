@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ profile.display_name }} — Profil conducteur MADAR{% endblock %}
+{% block body %}
+<div class="site-shell">
+    <header class="nav wrap"><a class="brand" href="{{ path('home') }}"><img class="brand-mark" src="{{ asset('brand-mark.svg') }}" alt="" aria-hidden="true"><span>MADAR</span></a><a class="nav-link" href="{{ path('search') }}">Rechercher <span aria-hidden="true">↗</span></a></header>
+    <main class="wrap public-profile">
+        <a class="back-link" href="{{ path('search') }}">← Retour aux trajets</a>
+        <section class="profile-hero">
+            <div class="profile-avatar" aria-hidden="true">{{ profile.display_name|slice(0, 1)|upper }}</div>
+            <div><p class="eyebrow">Profil conducteur</p><h1>{{ profile.display_name }}</h1><p class="muted">{{ profile.completed_trip_count }} trajet{{ profile.completed_trip_count == 1 ? '' : 's' }} terminé{{ profile.completed_trip_count == 1 ? '' : 's' }} sur MADAR</p></div>
+            <div class="profile-rating" aria-label="Note moyenne {{ profile.average_rating|number_format(1, ',', ' ') }} sur 5"><strong>{{ profile.review_count > 0 ? profile.average_rating|number_format(1, ',', ' ') : '—' }}</strong><span>★</span><small>{{ profile.review_count }} avis</small></div>
+        </section>
+        {% if profile.vehicle_make %}<section class="profile-fact"><p class="eyebrow">Véhicule déclaré</p><strong>{{ profile.vehicle_make }} {{ profile.vehicle_model }}</strong><span>{{ profile.vehicle_color }}</span></section>{% endif %}
+        <section class="profile-reviews" aria-labelledby="reviews-heading"><div class="panel-heading"><h2 id="reviews-heading">Avis récents</h2><span>{{ profile.review_count }} avis éligible{{ profile.review_count == 1 ? '' : 's' }}</span></div>{% if profile.reviews %}<div class="review-list">{% for review in profile.reviews %}<article class="review-item"><div><strong>{{ review.author_name }}</strong><span aria-label="{{ review.rating }} sur 5">{% for star in 1..5 %}<span class="{{ star <= review.rating ? '' : 'stars-muted' }}">★</span>{% endfor %}</span></div><p>{{ review.comment }}</p></article>{% endfor %}</div>{% else %}<div class="empty-state"><strong>Les premiers avis arriveront après un trajet terminé.</strong><p>Les évaluations sont publiées uniquement lorsque la participation et la fin du trajet sont confirmées.</p></div>{% endif %}</section>
+    </main>
+</div>
+{% endblock %}

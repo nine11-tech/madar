@@ -4,3 +4,7 @@ framework:
             policy: token_bucket
             limit: 120
             rate: { interval: '1 minute', amount: 120 }
+        geo_provider:
+            policy: fixed_window
+            limit: 1
+            interval: '1 second'

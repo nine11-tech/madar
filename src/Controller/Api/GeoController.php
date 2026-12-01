@@ -19,7 +19,10 @@ final class GeoController
     {
         try {
             $payload = $request->toArray();
-            $result = $this->planner->geocode((string) ($payload['query'] ?? ''));
+            if (!isset($payload['query']) || !is_string($payload['query'])) {
+                return new JsonResponse(['error' => 'Recherche géographique invalide.'], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+            }
+            $result = $this->planner->geocode($payload['query']);
         } catch (RouteException $exception) {
             $status = $exception->getMessage() === 'Le service de cartographie est momentanément indisponible.' ? 503 : 422;
 

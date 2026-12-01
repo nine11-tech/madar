@@ -1,0 +1,36 @@
+services:
+  test:
+    build:
+      context: .
+      target: test
+    environment:
+      APP_ENV: test
+      APP_DEBUG: "0"
+      APP_SECRET: test-only-secret
+      DEFAULT_URI: http://127.0.0.1:8080
+      DATABASE_URL: mysql://madar:madar@database:3306/madar_test?serverVersion=8.4&charset=utf8mb4
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - ./tests:/app/tests:ro
+      - ./scripts:/app/scripts:ro
+    command: ["sh", "-lc", "php bin/console doctrine:migrations:migrate --no-interaction && php bin/console doctrine:schema:validate && php vendor/bin/phpunit --testdox && php scripts/concurrency-final-seat.php"]
+
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: madar_test
+      MYSQL_USER: madar
+      MYSQL_PASSWORD: madar
+      MYSQL_ROOT_PASSWORD: test-root-only
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -ptest-root-only"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - madar_test_db:/var/lib/mysql
+
+volumes:
+  madar_test_db:

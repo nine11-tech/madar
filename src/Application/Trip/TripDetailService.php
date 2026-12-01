@@ -14,7 +14,7 @@ final class TripDetailService
     public function find(string $tripId): ?array
     {
         $trip = $this->connection->fetchAssociative(<<<'SQL'
-SELECT t.id, t.status, t.departure_at, u.display_name AS driver_name,
+SELECT t.id, t.status, t.departure_at, t.driver_id, u.display_name AS driver_name,
        v.make, v.model, v.color, v.seat_count
 FROM trips t JOIN users u ON u.id = t.driver_id
 LEFT JOIN vehicles v ON v.id = t.vehicle_id

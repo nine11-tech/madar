@@ -33,12 +33,27 @@ final class BookingController extends AbstractController
         $user = $this->currentUser();
         try {
             $payload = $request->toArray();
+            foreach (['trip_id', 'origin_position', 'destination_position', 'quantity'] as $field) {
+                if (array_key_exists($field, $payload) && !is_scalar($payload[$field])) {
+                    throw new BookingException('Format de réservation invalide.');
+                }
+            }
+            // Fixtures use short deterministic identifiers; production IDs are UUIDs.
+            // Both remain bounded, opaque identifiers and are validated as scalars here.
+            if (!isset($payload['trip_id']) || !is_string($payload['trip_id']) || !preg_match('/^[A-Za-z0-9-]{1,36}$/', $payload['trip_id'])) {
+                throw new BookingException('Trajet invalide.');
+            }
+            foreach (['origin_position', 'destination_position', 'quantity'] as $field) {
+                if (!isset($payload[$field]) || filter_var($payload[$field], FILTER_VALIDATE_INT) === false) {
+                    throw new BookingException('Paramètres de réservation invalides.');
+                }
+            }
             $receipt = $this->bookings->book(
                 $user->getId(),
-                (string) ($payload['trip_id'] ?? ''),
-                (int) ($payload['origin_position'] ?? -1),
-                (int) ($payload['destination_position'] ?? -1),
-                (int) ($payload['quantity'] ?? 0),
+                $payload['trip_id'],
+                (int) $payload['origin_position'],
+                (int) $payload['destination_position'],
+                (int) $payload['quantity'],
                 (string) $request->headers->get('Idempotency-Key', ''),
             );
         } catch (BookingException $exception) {

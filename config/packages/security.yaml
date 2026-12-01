@@ -22,6 +22,9 @@ security:
                 password_path: password
                 success_handler: App\Security\JsonLoginSuccessHandler
                 failure_handler: App\Security\JsonLoginFailureHandler
+            login_throttling:
+                max_attempts: 5
+                interval: '1 minute'
             logout:
                 path: /api/logout
 

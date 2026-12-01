@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Geo;
 
 use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -15,6 +17,8 @@ final class RoutePlanner
         private readonly CacheInterface $cache,
         private readonly string $nominatimBaseUrl,
         private readonly string $osrmBaseUrl,
+        #[Autowire(service: 'limiter.geo_provider')]
+        private readonly ?RateLimiterFactory $geoProviderLimiter = null,
     ) {}
 
     /** @return array{latitude: float, longitude: float, label: string} */
@@ -27,6 +31,9 @@ final class RoutePlanner
         $key = 'madar_geo_'.hash('sha256', mb_strtolower($query));
 
         return $this->cache->get($key, function () use ($query): array {
+            if ($this->geoProviderLimiter !== null && !$this->geoProviderLimiter->create('nominatim-global')->consume(1)->isAccepted()) {
+                throw RouteException::unavailable();
+            }
             try {
                 $response = $this->http->request('GET', rtrim($this->nominatimBaseUrl, '/').'/search', [
                     'query' => ['q' => $query, 'format' => 'jsonv2', 'limit' => 1],
@@ -42,7 +49,15 @@ final class RoutePlanner
                 throw RouteException::invalid('Lieu introuvable.');
             }
 
-            return ['latitude' => (float) $items[0]['lat'], 'longitude' => (float) $items[0]['lon'], 'label' => (string) ($items[0]['display_name'] ?? $query)];
+            $latitude = (float) $items[0]['lat'];
+            $longitude = (float) $items[0]['lon'];
+            // MADAR is a Moroccan regional service; reject results outside Morocco's
+            // broad bounding box before they can become meeting-point coordinates.
+            if ($latitude < 20.0 || $latitude > 36.5 || $longitude < -18.5 || $longitude > -0.5) {
+                throw RouteException::invalid('Le lieu doit se trouver au Maroc.');
+            }
+
+            return ['latitude' => $latitude, 'longitude' => $longitude, 'label' => (string) ($items[0]['display_name'] ?? $query)];
         });
     }
 

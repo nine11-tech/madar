@@ -1,0 +1,8 @@
+doctrine:
+  dbal:
+    url: '%env(resolve:DATABASE_URL)%'
+    use_savepoints: true
+  orm:
+    auto_generate_proxy_classes: true
+    enable_lazy_ghost_objects: true
+    auto_mapping: true

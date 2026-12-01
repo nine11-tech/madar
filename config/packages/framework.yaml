@@ -1,0 +1,8 @@
+framework:
+  secret: '%env(APP_SECRET)%'
+  http_method_override: false
+  handle_all_throwables: true
+  csrf_protection: true
+  session: { cookie_secure: auto, cookie_httponly: true, cookie_samesite: lax }
+  php_errors: { log: true }
+  router: { utf8: true }

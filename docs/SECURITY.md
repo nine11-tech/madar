@@ -1,6 +1,6 @@
 # Sécurité
 
-MADAR applique une défense en profondeur : validation serveur, CSRF Symfony, contrôle d’accès par ressource, requêtes Doctrine paramétrées, secrets par environnement, limitation des mutations et journalisation d’audit sans données sensibles.
+MADAR applique une défense en profondeur : validation serveur, CSRF Symfony, contrôle d’accès par ressource, requêtes Doctrine paramétrées, secrets par environnement, limitation des mutations et journalisation d’audit sans données sensibles. Les réponses HTTP ajoutent CSP restrictive, protection iframe, `nosniff`, politique de référent et Permissions-Policy.
 
 Les réservations critiques ne font jamais confiance à un compteur client : les lignes de segments sont verrouillées dans une transaction MySQL, dans un ordre déterministe. Les URL Nominatim/OSRM sont des paramètres d’exploitation approuvés, jamais une entrée utilisateur.
 
@@ -9,7 +9,7 @@ Les réservations critiques ne font jamais confiance à un compteur client : les
 - tests négatifs d’accès à une réservation d’un tiers ;
 - replay/conflict d’idempotency key ;
 - transitions de paiement invalides ;
-- headers CSP, HSTS en production, `X-Content-Type-Options`, `Referrer-Policy` ;
+- headers CSP, HSTS à activer sur le proxy HTTPS de production, `X-Content-Type-Options`, `Referrer-Policy` ;
 - Composer/npm audit, secret scan et scan d’image CI.
 
-Les résultats ne seront déclarés qu’après exécution réelle.
+La suite fonctionnelle vérifie déjà les contrôles d’accès, les replays d’idempotence, la restriction de réservation au conducteur et les en-têtes principaux. Les scans de supply chain et le déploiement HTTPS restent des vérifications CI/environnement à compléter avant une mise en production.

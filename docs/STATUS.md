@@ -16,7 +16,7 @@ Dernière mise à jour : 2026-12-01.
 - GitHub CLI authentifié comme `nine11-tech`.
 - Image PHP 8.4 construite avec installation Composer verrouillée.
 - Compose MySQL 8.4 démarré et `/health/live` vérifié en HTTP 200.
-- PHPUnit 11 exécuté dans PHP 8.4 : 4 tests, 7 assertions, succès.
+- PHPUnit 11 exécuté dans PHP 8.4 : 20 tests, 60 assertions, succès.
 - Migration MySQL exécutée sur Compose : 9 tables métier créées.
 - Test d’intégration MySQL : 7 tests, 13 assertions, succès.
 - Test manuel de concurrence : deux réservations concurrentes de la dernière place, une seule acceptée.
@@ -26,9 +26,11 @@ Dernière mise à jour : 2026-12-01.
 - Annulation conducteur vérifiée : toutes les réservations confirmées sont annulées et remboursées atomiquement.
 - Cycle terminé et avis vérifiés : clôture conducteur, participation réelle, auto-évaluation interdite et unicité de la relation.
 - Surface web vérifiée : landing page française responsive, formulaire de recherche et résultats liés au moteur réel.
+- Routage vérifié par tests déterministes : client OSRM configuré, géométrie, cache, timeouts et réponse indisponible ; endpoint de prévisualisation avec attribution OSM.
+- Health readiness MySQL et headers CSP, anti-frame, `nosniff`, referrer et permissions vérifiés par test fonctionnel.
 
 ## P0 suivant
 
-1. Ajouter les notifications et les parcours dashboard.
-2. Ajouter la géolocalisation/routage avec dégradation contrôlée.
-3. Ajouter l’outillage CI/CD, les headers et le packaging de déploiement.
+1. Ajouter les parcours dashboard passager/conducteur et l’administration.
+2. Ajouter les données de démonstration reproductibles et les notifications utiles.
+3. Finaliser CI/CD, packaging production, scans et preuves de déploiement.

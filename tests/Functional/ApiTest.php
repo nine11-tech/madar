@@ -130,4 +130,17 @@ final class ApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Aucun trajet', $this->client->getResponse()->getContent());
     }
+
+    public function testHealthEndpointsAndSecurityHeadersAreExposed(): void
+    {
+        $this->client->request(Request::METHOD_GET, '/health/live');
+        self::assertResponseIsSuccessful();
+        self::assertSame('ok', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['status']);
+        self::assertSame('DENY', $this->client->getResponse()->headers->get('X-Frame-Options'));
+        self::assertStringContainsString("frame-ancestors 'none'", (string) $this->client->getResponse()->headers->get('Content-Security-Policy'));
+
+        $this->client->request(Request::METHOD_GET, '/health/ready');
+        self::assertResponseIsSuccessful();
+        self::assertSame('ready', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['status']);
+    }
 }

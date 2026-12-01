@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Geo;
+
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+final class RoutePlanner
+{
+    public function __construct(
+        private readonly HttpClientInterface $http,
+        private readonly CacheInterface $cache,
+        private readonly string $nominatimBaseUrl,
+        private readonly string $osrmBaseUrl,
+    ) {}
+
+    /** @return array{latitude: float, longitude: float, label: string} */
+    public function geocode(string $query): array
+    {
+        $query = trim($query);
+        if ($query === '' || mb_strlen($query) > 160) {
+            throw RouteException::invalid('Recherche géographique invalide.');
+        }
+        $key = 'madar_geo_'.hash('sha256', mb_strtolower($query));
+
+        return $this->cache->get($key, function () use ($query): array {
+            try {
+                $response = $this->http->request('GET', rtrim($this->nominatimBaseUrl, '/').'/search', [
+                    'query' => ['q' => $query, 'format' => 'jsonv2', 'limit' => 1],
+                    'headers' => ['User-Agent' => 'MADAR/1.0 (regional mobility prototype)'],
+                    'timeout' => 3.0,
+                    'max_duration' => 5.0,
+                ]);
+                $items = $response->toArray();
+            } catch (ExceptionInterface) {
+                throw RouteException::unavailable();
+            }
+            if ($items === [] || !isset($items[0]['lat'], $items[0]['lon'])) {
+                throw RouteException::invalid('Lieu introuvable.');
+            }
+
+            return ['latitude' => (float) $items[0]['lat'], 'longitude' => (float) $items[0]['lon'], 'label' => (string) ($items[0]['display_name'] ?? $query)];
+        });
+    }
+
+    /** @param list<array{latitude: float|int, longitude: float|int}> $coordinates */
+    /** @return array{distance_meters: float, duration_seconds: float, geometry: array<mixed>} */
+    public function route(array $coordinates): array
+    {
+        if (count($coordinates) < 2 || count($coordinates) > 10) {
+            throw RouteException::invalid('Un itinéraire doit contenir entre 2 et 10 étapes.');
+        }
+        $parts = [];
+        foreach ($coordinates as $coordinate) {
+            if (!isset($coordinate['latitude'], $coordinate['longitude']) || abs((float) $coordinate['latitude']) > 90 || abs((float) $coordinate['longitude']) > 180) {
+                throw RouteException::invalid('Coordonnée géographique invalide.');
+            }
+            $parts[] = sprintf('%.6F,%.6F', (float) $coordinate['longitude'], (float) $coordinate['latitude']);
+        }
+        $url = rtrim($this->osrmBaseUrl, '/').'/route/v1/driving/'.implode(';', $parts);
+        $key = 'madar_route_'.hash('sha256', $url);
+
+        return $this->cache->get($key, function () use ($url): array {
+            try {
+                $response = $this->http->request('GET', $url, [
+                    'query' => ['overview' => 'full', 'geometries' => 'geojson', 'steps' => 'false'],
+                    'timeout' => 4.0,
+                    'max_duration' => 7.0,
+                ]);
+                $payload = $response->toArray();
+            } catch (ExceptionInterface) {
+                throw RouteException::unavailable();
+            }
+            if (($payload['code'] ?? null) !== 'Ok' || !isset($payload['routes'][0])) {
+                throw RouteException::unavailable();
+            }
+            $route = $payload['routes'][0];
+
+            return [
+                'distance_meters' => (float) $route['distance'],
+                'duration_seconds' => (float) $route['duration'],
+                'geometry' => $route['geometry']['coordinates'] ?? [],
+            ];
+        });
+    }
+}

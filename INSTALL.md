@@ -11,7 +11,7 @@ cp .env.example .env.local
 docker compose up -d --build
 ```
 
-L’application sera disponible sur `http://localhost:8080`. Les migrations et fixtures seront exécutées par la procédure documentée dès que le conteneur applicatif est branché.
+L’application sera disponible sur `http://localhost:8080`. Le conteneur démarre l’application ; les migrations sont explicites afin d’éviter une course entre plusieurs réplicas.
 
 Initialiser le schéma sur une base vide :
 
@@ -36,8 +36,12 @@ docker run --rm --network madar_default \
   -v "$PWD":/app -w /app madar-app php vendor/bin/phpunit --testdox
 ```
 
-Les comptes de démonstration seront ajoutés uniquement dans l’environnement `demo`, jamais par défaut en production.
+Les comptes de démonstration seront ajoutés uniquement dans l’environnement `demo`, jamais par défaut en production. Le seed déterministe est encore à finaliser ; ne pas utiliser de comptes de démonstration implicites en production.
 
-## Limites de l’environnement de développement
+## Routage
 
-Le poste de génération courant ne dispose pas de PHP/Composer et l’accès au socket Docker est refusé ; la validation complète sera exécutée dans CI ou sur une machine Docker autorisée.
+Les fournisseurs sont configurables via `NOMINATIM_BASE_URL` et `OSRM_BASE_URL`. Les appels sont limités, mis en cache et testés avec des réponses simulées. L’application reste utilisable si le routage est indisponible ; les résultats ne doivent pas être présentés comme une mesure fraîche dans ce cas. Une instance auto-hébergée ou un fournisseur autorisé est recommandé en production.
+
+## Limites connues
+
+Le déploiement HTTPS, les scans CI exécutés sur GitHub et les fixtures `demo` doivent encore être validés dans leur environnement cible.

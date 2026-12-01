@@ -1,12 +1,55 @@
 {% extends 'base.html.twig' %}
 {% block title %}MADAR — La route en commun{% endblock %}
 {% block body %}
-<div class="site-shell">
-<header class="nav wrap"><a class="brand" href="{{ path('home') }}" aria-label="MADAR, accueil"><span class="brand-mark">↗</span><span>MADAR</span></a><p class="nav-note">Mobilité régionale, autrement.</p><nav class="primary-nav" aria-label="Navigation principale"><a class="nav-link" href="#how">Notre approche</a><a class="nav-link" href="{{ path('auth') }}">Mon espace <span aria-hidden="true">↗</span></a></nav></header>
-<main>
-<section class="hero wrap"><div class="hero-copy"><p class="eyebrow"><span class="eyebrow-dot"></span> Covoiturage régional marocain</p><h1>La route<br><em>en commun.</em></h1><p class="hero-lead">Partagez juste la portion dont vous avez besoin. D’Agadir à Casablanca, chaque étape compte.</p><form class="search-card" action="{{ path('search') }}" method="get"><div class="search-field"><label for="origin">Départ</label><select id="origin" name="origin" required><option value="">Choisir une ville</option>{% for city in cities %}<option value="{{ city.slug }}">{{ city.name }}</option>{% endfor %}</select></div><div class="field-arrow" aria-hidden="true">→</div><div class="search-field"><label for="destination">Destination</label><select id="destination" name="destination" required><option value="">Choisir une ville</option>{% for city in cities %}<option value="{{ city.slug }}">{{ city.name }}</option>{% endfor %}</select></div><div class="search-field date-field"><label for="date">Quand</label><input id="date" name="date" type="date"></div><div class="search-field"><label for="passengers">Passagers</label><input id="passengers" name="passengers" type="number" min="1" max="8" value="1"></div><button class="button button-primary" type="submit">Voir les trajets <span aria-hidden="true">↗</span></button></form></div>
-<div class="route-art" aria-label="Illustration d’un trajet entre Agadir, Essaouira, Marrakech et Casablanca" role="img"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><svg viewBox="0 0 520 520" aria-hidden="true"><path class="map-line muted" d="M82 375C125 322 144 279 205 282S279 357 323 305s52-113 119-137"/><path class="map-line bright" d="M82 375C125 322 144 279 205 282S279 357 323 305"/><circle class="route-node node-a" cx="82" cy="375" r="9"/><circle class="route-node" cx="205" cy="282" r="9"/><circle class="route-node" cx="323" cy="305" r="9"/><circle class="route-node muted-node" cx="442" cy="168" r="9"/><circle class="route-pulse" cx="205" cy="282" r="25"/></svg><span class="city-label label-a">AGADIR</span><span class="city-label label-b">ESSAOUIRA</span><span class="city-label label-c">MARRAKECH</span><span class="city-label label-d">CASABLANCA</span><div class="art-caption"><span class="caption-index">01</span><span>Une place peut<br>changer de portion.</span></div></div></section>
-<section class="proof-strip wrap" id="how"><div><strong>01</strong><span>Portions flexibles</span></div><div><strong>02</strong><span>Prix transparents</span></div><div><strong>03</strong><span>Réservation fiable</span></div><div class="proof-aside">Pensé au Maroc<br>pour les routes du Maroc.</div></section>
-<section class="story wrap"><div><p class="eyebrow">Le détail qui change tout</p><h2>Vous ne réservez<br>pas un trajet.<br><em>Vous réservez<br>votre route.</em></h2></div><div class="story-copy"><p>Une voiture traverse plusieurs villes. Votre réservation ne consomme que les places sur votre portion — pas celles déjà libérées derrière vous.</p><a class="text-link" href="{{ path('search') }}">Explorer les trajets <span aria-hidden="true">↗</span></a></div></section>
-</main><footer class="footer wrap"><a class="brand" href="{{ path('home') }}"><span class="brand-mark">↗</span><span>MADAR</span></a><span>La route en commun.</span><span>© 2026 MADAR</span></footer></div>
+<div class="site-shell journey-page">
+    <div class="journey-backdrop" aria-hidden="true">
+        <canvas id="route-scene"></canvas>
+        <svg class="journey-fallback" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+            <path d="M0 740 Q240 580 340 640 T690 390 T1200 150" fill="none" stroke="#315e55" stroke-width="2" stroke-dasharray="8 13" />
+            <path d="M0 740 Q240 580 340 640 T690 390 T1200 150" fill="none" stroke="#8de3b8" stroke-width="4" stroke-dasharray="260 1400" />
+            <circle cx="340" cy="640" r="9" fill="#f0ba72" /><circle cx="690" cy="390" r="8" fill="#8de3b8" />
+        </svg>
+    </div>
+    <header class="nav wrap journey-nav">
+        <a class="brand" href="{{ path('home') }}" aria-label="MADAR, accueil"><span class="brand-mark">↗</span><span>MADAR</span></a>
+        <nav class="primary-nav" aria-label="Navigation principale">
+            <a class="nav-link" href="#journey">Notre approche</a>
+            <a class="nav-link" href="{{ path('auth') }}">Mon espace <span aria-hidden="true">↗</span></a>
+        </nav>
+    </header>
+    <main>
+        <section class="journey-hero wrap" data-city-index="0" aria-labelledby="hero-title">
+            <div class="journey-copy">
+                <p class="eyebrow"><span class="eyebrow-dot"></span> Covoiturage régional marocain</p>
+                <h1 id="hero-title">La route<br><em>en commun.</em></h1>
+                <p class="hero-lead">D’Agadir à Casablanca, partagez la portion qui vous ressemble. Chaque étape ouvre une nouvelle possibilité.</p>
+                <form class="search-card" action="{{ path('search') }}" method="get">
+                    <div class="search-field"><label for="origin">Départ</label><select id="origin" name="origin" required><option value="">Choisir une ville</option>{% for city in cities %}<option value="{{ city.slug }}">{{ city.name }}</option>{% endfor %}</select></div>
+                    <div class="search-field"><label for="destination">Destination</label><select id="destination" name="destination" required><option value="">Choisir une ville</option>{% for city in cities %}<option value="{{ city.slug }}">{{ city.name }}</option>{% endfor %}</select></div>
+                    <div class="search-field"><label for="date">Quand</label><input id="date" name="date" type="date"></div>
+                    <div class="search-field"><label for="passengers">Places</label><input id="passengers" name="passengers" type="number" min="1" max="8" value="1"></div>
+                    <button class="button button-primary" type="submit">Trouver ma route <span aria-hidden="true">↗</span></button>
+                </form>
+            </div>
+            <div class="journey-rail" aria-hidden="true"><span class="rail-index">01 / 04</span><span>AGADIR</span><span class="rail-line"></span><span>Faites défiler pour suivre la route ↓</span></div>
+        </section>
+        <div id="journey" class="journey-chapters">
+            <section class="journey-chapter wrap" data-city-index="1">
+                <div class="chapter-card"><p class="eyebrow">02 / 04 · Essaouira</p><h2>Une place se libère.<br><em>La route continue.</em></h2><p>Une réservation s’arrête ici. La même place peut accueillir une autre personne pour la suite du trajet.</p><a class="text-link" href="{{ path('search') }}">Explorer les portions <span aria-hidden="true">↗</span></a></div>
+                <span class="chapter-side">ESSAOUIRA · ÉTAPE 02</span>
+            </section>
+            <section class="journey-chapter wrap" data-city-index="2">
+                <div class="chapter-card"><p class="eyebrow">03 / 04 · Marrakech</p><h2>Choisissez exactement<br><em>votre portion.</em></h2><p>Les prix sont additionnés par segment. Vous voyez ce que vous payez avant de confirmer.</p><a class="text-link" href="{{ path('search') }}">Voir les trajets <span aria-hidden="true">↗</span></a></div>
+                <span class="chapter-side">MARRAKECH · ÉTAPE 03</span>
+            </section>
+            <section class="journey-chapter wrap" data-city-index="3">
+                <div class="chapter-card"><p class="eyebrow">04 / 04 · Casablanca</p><h2>Plus loin,<br><em>ensemble.</em></h2><p>Une place confirmée est vérifiée sur chaque segment. La disponibilité affichée est toujours revalidée au moment de la réservation.</p><a class="button button-primary" href="{{ path('search') }}">Commencer un trajet <span aria-hidden="true">↗</span></a></div>
+                <span class="chapter-side">CASABLANCA · ÉTAPE 04</span>
+            </section>
+        </div>
+    </main>
+    <footer class="footer wrap journey-footer"><a class="brand" href="{{ path('home') }}"><span class="brand-mark">↗</span><span>MADAR</span></a><span>La route en commun.</span><span>© 2026 MADAR</span></footer>
+    <span class="visually-hidden" id="scene-status">Agadir</span>
+</div>
+<script src="{{ asset('build/route-scene.js') }}" defer></script>
 {% endblock %}

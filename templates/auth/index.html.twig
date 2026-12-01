@@ -1,10 +1,47 @@
 {% extends 'base.html.twig' %}
-{% block title %}Se connecter — MADAR{% endblock %}
-{% block stylesheets %}{{ parent() }}<style>
-.auth-shell{background:#f6f5ef;min-height:100vh}.auth-wrap{padding:70px 0 100px;max-width:920px}.auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:46px}.auth-card{background:#fff;border:1px solid rgba(14,43,43,.1);border-radius:22px;padding:30px}.auth-card-dark{background:#0e2b2b;color:#f8f7f1}.auth-card h2{font:400 32px Georgia,serif;margin:8px 0 25px}.auth-card label{display:grid;gap:7px;font-size:12px;color:#667678;margin-top:15px}.auth-card-dark label{color:#b8c6c2}.auth-card input{border:1px solid #ccd8d0;border-radius:10px;padding:13px;font:inherit;width:100%;box-sizing:border-box}.auth-card-dark input{background:#173b3a;color:#fff;border-color:#41625b}.auth-error{min-height:20px;margin-top:16px;color:#a64231;font-size:13px}.auth-card-dark .auth-error{color:#ffb8a5}@media(max-width:760px){.auth-wrap{padding:46px 20px 70px}.auth-grid{grid-template-columns:1fr}}
-</style>{% endblock %}
-{% block body %}<div class="site-shell auth-shell"><header class="nav wrap"><a class="brand" href="{{ path('home') }}"><span class="brand-mark">↗</span><span>MADAR</span></a><a class="nav-link" href="{{ path('home') }}">Accueil <span aria-hidden="true">↗</span></a></header><main class="auth-wrap wrap"><p class="eyebrow"><span class="eyebrow-dot"></span> Votre espace</p><h1>La route commence<br><em>par une rencontre.</em></h1><div class="auth-grid"><section class="auth-card"><p class="eyebrow">Nouveau sur MADAR</p><h2>Créer un compte</h2><form id="register-form"><label>Nom affiché<input name="display_name" required maxlength="120" autocomplete="name"></label><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Mot de passe<input name="password" type="password" minlength="12" required autocomplete="new-password"></label><p class="auth-error" id="register-error" role="alert"></p><button class="button button-primary" type="submit">Créer mon compte ↗</button></form></section><section class="auth-card auth-card-dark"><p class="eyebrow">Déjà membre</p><h2>Se connecter</h2><form id="login-form"><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Mot de passe<input name="password" type="password" required autocomplete="current-password"></label><p class="auth-error" id="login-error" role="alert"></p><button class="button button-primary" type="submit">Ouvrir mon espace ↗</button></form></section></div></main></div><script>
-const authJson=async(url,form)=>{const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(Object.fromEntries(new FormData(form)))});const body=await response.json().catch(()=>({error:'Réponse invalide.'}));if(!response.ok)throw new Error(body.error||'Une erreur est survenue.');return body;};
-document.querySelector('#register-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;document.querySelector('#register-error').textContent='';try{await authJson('/api/register',form);await authJson('/api/login',form);location.href='/dashboard';}catch(error){document.querySelector('#register-error').textContent=error.message;}});
-document.querySelector('#login-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;document.querySelector('#login-error').textContent='';try{await authJson('/api/login',form);location.href='/dashboard';}catch(error){document.querySelector('#login-error').textContent=error.message;}});
-</script>{% endblock %}
+{% block title %}Votre espace — MADAR{% endblock %}
+{% block body %}
+<div class="site-shell auth-shell">
+    <header class="nav wrap">
+        <a class="brand" href="{{ path('home') }}"><span class="brand-mark">↗</span><span>MADAR</span></a>
+        <a class="nav-link" href="{{ path('home') }}">Accueil <span aria-hidden="true">↗</span></a>
+    </header>
+    <main class="auth-wrap wrap">
+        <div class="auth-intro">
+            <p class="eyebrow"><span class="eyebrow-dot"></span> Votre espace</p>
+            <h1>La route commence<br><em>ici.</em></h1>
+            <p>Un seul espace pour proposer un trajet ou trouver votre place.</p>
+        </div>
+        <section class="auth-card auth-single" aria-label="Accès à votre espace">
+            <div class="auth-switch" role="group" aria-label="Mode de connexion">
+                <button class="auth-switch-button" type="button" data-auth-mode="login" aria-pressed="true">Se connecter</button>
+                <button class="auth-switch-button" type="button" data-auth-mode="register" aria-pressed="false">Créer un compte</button>
+            </div>
+            <div class="auth-panel" data-auth-panel="login">
+                <p class="eyebrow">Heureux de vous revoir</p>
+                <h2>Retrouver ma route.</h2>
+                <form id="login-form">
+                    <label>Adresse e-mail<input name="email" type="email" required autocomplete="email"></label>
+                    <label>Mot de passe<input name="password" type="password" required autocomplete="current-password"></label>
+                    <p class="auth-error" id="login-error" role="alert" aria-live="polite"></p>
+                    <button class="button button-primary" type="submit">Ouvrir mon espace <span aria-hidden="true">↗</span></button>
+                </form>
+            </div>
+            <div class="auth-panel" data-auth-panel="register" hidden>
+                <p class="eyebrow">Bienvenue à bord</p>
+                <h2>Prendre la route ensemble.</h2>
+                <form id="register-form">
+                    <label>Nom affiché<input name="display_name" required maxlength="120" autocomplete="name"></label>
+                    <label>Adresse e-mail<input name="email" type="email" required autocomplete="email"></label>
+                    <label>Mot de passe<input name="password" type="password" minlength="12" required autocomplete="new-password"></label>
+                    <p class="auth-hint">12 caractères minimum pour protéger votre compte.</p>
+                    <p class="auth-error" id="register-error" role="alert" aria-live="polite"></p>
+                    <button class="button button-primary" type="submit">Créer mon compte <span aria-hidden="true">↗</span></button>
+                </form>
+            </div>
+        </section>
+    </main>
+    <footer class="footer wrap"><span>La route en commun.</span><span>© 2026 MADAR</span></footer>
+</div>
+<script src="{{ asset('auth.js') }}" defer></script>
+{% endblock %}

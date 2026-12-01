@@ -1,0 +1,86 @@
+const driverForm = document.querySelector('#driver-form');
+
+if (driverForm) {
+    const stopList = document.querySelector('#stop-list');
+    const fareFields = document.querySelector('#fare-fields');
+    const message = document.querySelector('#driver-message');
+    const submit = driverForm.querySelector('[type="submit"]');
+    const toUtc = (value) => new Date(value).toISOString();
+    const rows = () => [...stopList.querySelectorAll('.stop-row')];
+    const syncFares = () => {
+        const needed = rows().length - 1;
+        while (fareFields.children.length < needed) {
+            const number = fareFields.children.length + 1;
+            const label = document.createElement('label');
+            label.textContent = `Prix de la portion ${number} (DH)`;
+            const input = document.createElement('input');
+            Object.assign(input, {name: `price_${number}`, type: 'number', min: '0', max: '10000', step: '0.01', required: true});
+            label.append(input);
+            fareFields.append(label);
+        }
+        while (fareFields.children.length > needed) fareFields.lastElementChild.remove();
+        stopList.querySelectorAll('.stop-remove').forEach((button) => {
+            button.disabled = rows().length <= 2;
+        });
+        const cityCount = stopList.querySelector('[name="city_slug"]').options.length;
+        document.querySelector('#add-stop').disabled = rows().length >= Math.min(10, cityCount);
+    };
+    document.querySelector('#add-stop').addEventListener('click', () => {
+        if (document.querySelector('#add-stop').disabled) return;
+        stopList.append(document.querySelector('#stop-template').content.cloneNode(true));
+        const used = new Set(rows().slice(0, -1).map((row) => row.querySelector('[name="city_slug"]').value));
+        const city = rows().at(-1).querySelector('[name="city_slug"]');
+        const next = [...city.options].find((option) => !used.has(option.value));
+        if (next) city.value = next.value;
+        syncFares();
+    });
+    stopList.addEventListener('click', (event) => {
+        if (!event.target.closest('.stop-remove') || rows().length <= 2) return;
+        event.target.closest('.stop-row').remove();
+        syncFares();
+    });
+    syncFares();
+
+    driverForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        message.className = 'driver-message';
+        message.textContent = '';
+        const stopRows = rows();
+        const citySlugs = stopRows.map((row) => row.querySelector('[name="city_slug"]').value);
+        if (new Set(citySlugs).size !== citySlugs.length) {
+            message.textContent = 'Chaque étape doit être une ville différente.';
+            return;
+        }
+        const times = stopRows.map((row) => [new Date(row.querySelector('[name="arrival_at"]').value), new Date(row.querySelector('[name="departure_at"]').value)]);
+        const tripStart = new Date(driverForm.elements.trip_departure_at.value);
+        if (tripStart <= new Date() || times.some(([arrival, departure], index) => arrival < tripStart || departure < arrival || (index > 0 && arrival < times[index - 1][1]))) {
+            message.textContent = 'Vérifiez que les horaires sont futurs et suivent l’ordre des étapes.';
+            return;
+        }
+        const prices = [...fareFields.querySelectorAll('input')].map((input) => Math.round(Number(input.value) * 100));
+        if (prices.some((price) => !Number.isInteger(price) || price < 0 || price > 1000000)) {
+            message.textContent = 'Vérifiez le tarif de chaque portion.';
+            return;
+        }
+        submit.disabled = true;
+        message.textContent = 'Publication en cours…';
+        try {
+            const csrfResponse = await fetch('/api/csrf-token', {credentials: 'same-origin'});
+            if (!csrfResponse.ok) throw new Error('Votre session a expiré. Reconnectez-vous.');
+            const csrf = (await csrfResponse.json()).data.token;
+            const data = new FormData(driverForm);
+            const stops = stopRows.map((row, index) => ({city_slug: citySlugs[index], arrival_at: toUtc(row.querySelector('[name="arrival_at"]').value), departure_at: toUtc(row.querySelector('[name="departure_at"]').value)}));
+            const vehicleResponse = await fetch('/api/vehicles', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({make: data.get('make'), model: data.get('model'), color: data.get('color'), seat_count: Number(data.get('seat_count'))})});
+            const vehicle = await vehicleResponse.json();
+            if (!vehicleResponse.ok) throw new Error(vehicle.error || 'Véhicule invalide.');
+            const tripResponse = await fetch('/api/driver/trips', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({vehicle_id: vehicle.data.vehicle_id, departure_at: toUtc(driverForm.elements.trip_departure_at.value), stops, segment_prices: prices})});
+            const trip = await tripResponse.json();
+            if (!tripResponse.ok) throw new Error(trip.error || 'Trajet invalide.');
+            message.className = 'driver-message success';
+            message.innerHTML = `Trajet publié. <a href="/trips/${encodeURIComponent(trip.data.id)}">Voir le trajet ↗</a>`;
+        } catch (error) {
+            message.textContent = error.message;
+            submit.disabled = false;
+        }
+    });
+}

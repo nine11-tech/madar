@@ -12,7 +12,9 @@ Dernière mise à jour : 2026-12-01.
 
 ## Vérification d’environnement (2026-12-01)
 
-- Refonte visuelle : grille de recherche, formulaires, navigation, tableau de bord et écrans mobiles revus dans Chromium aux largeurs 320, 390, 768 et 1440 px ; aucun débordement horizontal ni erreur console observés sur les écrans publics. La politique CSP autorise les scripts de page par empreinte SHA-256 calculée sur la réponse.
+- Refonte visuelle : scène Three.js plein écran avec caméra liée au défilement entre Agadir, Essaouira, Marrakech et Casablanca ; fond continu, illustration SVG de secours si WebGL manque et préférence `prefers-reduced-motion` respectée. Connexion et inscription réunies dans un seul panneau à bascule. Recherche, détail et réservation, publication conducteur, dashboard et administration revus dans Chromium aux largeurs 320, 375, 390, 768, 1024, 1440 et 1920 px ; aucun débordement horizontal ni erreur console de page observés sur les écrans publics. La politique CSP autorise les scripts de page externes et les scripts inline existants par empreinte SHA-256 calculée sur la réponse.
+- Parcours navigateur mobile vérifié : connexion conducteur, publication d’un trajet, sélection d’une portion par un passager, aperçu à 35 DH et confirmation de réservation. L’interface de publication utilise le catalogue réel des villes et ajuste les tarifs selon le nombre d’étapes.
+- Suite PHPUnit exécutée contre une base MySQL `madar_test` isolée : 23 tests, 102 assertions, succès. `npm audit --omit=dev --audit-level=high` : aucune vulnérabilité signalée localement. La CI de cet incrément reste à confirmer après push.
 
 - Docker 29.4.3 et Compose v5.1.3 disponibles.
 - GitHub CLI authentifié comme `nine11-tech`.
@@ -35,7 +37,7 @@ Dernière mise à jour : 2026-12-01.
 - Garde de démarrage conteneur vérifiée : les secrets par défaut sont refusés en production, tandis que le profil Compose local reste lançable explicitement.
 - Espace personnel `/dashboard`, profil `/api/me` et vue opérationnelle `/api/admin/overview` ajoutés ; autorisation administrateur vérifiée par test négatif puis rôle serveur.
 - CI de sécurité vérifiée sur le dernier run : Composer audit, Gitleaks et Trivy filesystem passent ; le build et le smoke test conteneur passent également.
-- Release `v0.1.5` vérifiée : run GitHub Actions `46679680733` publié avec succès sur GHCR en `linux/amd64` et généré le SBOM ; ARM64 reste non validé.
+- Release `v0.1.9` vérifiée : run GitHub Actions `46685987420` publié avec succès sur GHCR en `linux/amd64` et généré le SBOM ; ARM64 reste non validé.
 - API booking list, prévisualisation d’annulation, détail public d’un trajet, manifeste conducteur par arrêt et audit opérationnel administrateur ajoutés et couverts par les tests fonctionnels.
 - Meeting points, centre de notifications affiché dans l’espace personnel, token CSRF de session et rate limiting des mutations ajoutés ; le token manquant est vérifié par test fonctionnel.
 - Analytics conducteur ajoutées : réservations, places vendues, revenu simulé et occupation par segment via `/api/driver/analytics`.
@@ -44,4 +46,5 @@ Dernière mise à jour : 2026-12-01.
 ## P0 suivant
 
 1. Ajouter une gestion visuelle des meeting points et enrichir les préférences de profil.
-2. Finaliser les vérifications navigateur, performance et déploiement HTTPS réel.
+2. Ajouter les actions complètes d’annulation/avis depuis le dashboard et les contrôles d’administration complémentaires.
+3. Mesurer Lighthouse et finaliser le déploiement HTTPS réel.

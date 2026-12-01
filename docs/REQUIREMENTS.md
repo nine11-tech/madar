@@ -11,10 +11,11 @@
 | Nominatim + OSRM | `RoutePlanner`, `RouteController` | contrats MockHttpClient + cache + fallback | Vérifié en mock |
 | Docker one-command | `Dockerfile`, `compose.yaml` | Compose local, health live/ready, CI image smoke | Vérifié |
 | Documentation | `docs/`, `INSTALL.md`, `README.md` | présence et cohérence revues | Vérifié pour le périmètre livré |
-| Espace passager/conducteur | `/dashboard`, `/api/me`, `/api/bookings`, `/api/driver/*` | rendu personnalisé, booking list, manifeste et tests | Partiel, publication UI avancée restante |
+| Espace passager/conducteur | `/dashboard`, `/api/me`, `/api/bookings`, `/api/driver/*`, assistant `/driver/publish` | rendu personnalisé, publication et réservation vérifiées en navigateur mobile | Partiel, actions dashboard avancées restantes |
 | Administration sécurisée | `/api/admin/overview`, `/api/admin/audit-events`, `/api/admin/reviews`, `ROLE_ADMIN` et `/admin` | test négatif normal user + succès admin + page de modération | Partiel, gestion visuelle des meeting points restante |
 | Sécurité supply chain | `composer audit`, Gitleaks, Trivy CI | dernier run hosted passé | Vérifié |
 | CSRF et limitation mutations | `ApiCsrfSubscriber`, `ApiRateLimitSubscriber` | test 419 sans token + CI | Vérifié |
 | Meeting points | `meeting_points`, optional `trip_stops.meeting_point_id`, city endpoint | migration + publication validation + functional lookup | Vérifié |
 | Notifications | `notifications`, `NotificationService`, `/api/notifications` | booking confirmation and list functional assertion | Partiel, UI de lecture complète restante |
 | Audit events | `audit_events`, `AuditEventLogger`, admin API/page | events written by mutations and admin visibility | Vérifié pour events métier |
+| Expérience visuelle adaptative | `templates/home`, `assets/route-scene.js`, `public/facelift.css`, formulaires web | Chromium 320 à 1920 px, scènes au défilement et fallback WebGL vérifiés localement | Vérifié localement ; audit Lighthouse à faire |

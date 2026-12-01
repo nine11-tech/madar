@@ -39,6 +39,11 @@ jobs:
       - uses: ramsey/composer-install@v3
       - run: composer validate --strict
       - run: composer audit --locked --no-interaction
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci && npm run build && npm audit --omit=dev --audit-level=high
       - run: php bin/console lint:yaml config
       - run: php bin/console lint:twig templates
       - run: php bin/console doctrine:migrations:migrate --no-interaction

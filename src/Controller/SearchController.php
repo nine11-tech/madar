@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Application\Trip\TripSearchService;
+use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class SearchController extends AbstractController
 {
-    public function __construct(private readonly TripSearchService $search) {}
+    public function __construct(private readonly TripSearchService $search, private readonly Connection $connection) {}
 
     #[Route('/search', name: 'search', methods: ['GET'])]
     public function __invoke(Request $request): Response
@@ -26,7 +27,7 @@ final class SearchController extends AbstractController
         $error = null;
         if ($origin !== '' || $destination !== '') {
             try {
-            $trips = $this->search->search($origin, $destination, is_string($date) && $date !== '' ? $date : null, $passengers);
+                $trips = $this->search->search($origin, $destination, is_string($date) && $date !== '' ? $date : null, $passengers);
             } catch (InvalidArgumentException $exception) {
                 $error = $exception->getMessage();
             }
@@ -39,6 +40,7 @@ final class SearchController extends AbstractController
             'passengers' => $passengers,
             'trips' => $trips,
             'error' => $error,
+            'cities' => $this->connection->fetchAllAssociative('SELECT name, slug FROM cities ORDER BY name'),
         ]);
     }
 }

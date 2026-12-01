@@ -5,6 +5,7 @@
 /public/bundles/
 /node_modules/
 /assets/build/
+/public/build/
 /.phpunit.result.cache
 /.idea/
 

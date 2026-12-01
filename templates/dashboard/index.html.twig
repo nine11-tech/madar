@@ -17,7 +17,7 @@
       <section class="panel">
         <div class="panel-head"><div><p class="eyebrow">Passager</p><h2>Mes réservations</h2></div><a class="button button-quiet" href="{{ path('search') }}">Trouver une route ↗</a></div>
         {% for booking in bookings %}
-          <article class="dashboard-row"><div class="row-route"><strong>{{ booking.origin_name }} → {{ booking.destination_name }}</strong><span>{{ booking.departure_at|date('d M Y · H\\hi', 'Africa/Casablanca') }}</span></div><div><span class="status status-{{ booking.status }}">{{ booking.status|capitalize }}</span><strong>{{ (booking.total_minor_units / 100)|number_format(2, ',', ' ') }} DH</strong></div></article>
+          <article class="dashboard-row"><div class="row-route"><strong>{{ booking.origin_name }} → {{ booking.destination_name }}</strong><span>{{ booking.departure_at|date('d M Y · H:i', 'Africa/Casablanca') }}</span></div><div><span class="status status-{{ booking.status }}">{{ booking.status|capitalize }}</span><strong>{{ (booking.total_minor_units / 100)|number_format(2, ',', ' ') }} DH</strong></div></article>
         {% else %}
           <div class="empty-state compact"><h3>Aucune réservation pour le moment.</h3><p>Les trajets disponibles vous attendent.</p></div>
         {% endfor %}
@@ -25,7 +25,7 @@
       <section class="panel panel-dark">
         <div class="panel-head"><div><p class="eyebrow">Conducteur</p><h2>Mes trajets</h2></div><span class="panel-symbol">↗</span></div>
         {% for trip in publishedTrips %}
-          <article class="dashboard-row"><div class="row-route"><strong>{{ trip.departure_at|date('d M Y · H\\hi', 'Africa/Casablanca') }}</strong><span>{{ trip.reservations }} réservation{{ trip.reservations == 1 ? '' : 's' }}</span></div><span class="status status-{{ trip.status }}">{{ trip.status|capitalize }}</span></article>
+          <article class="dashboard-row"><div class="row-route"><strong>{{ trip.departure_at|date('d M Y · H:i', 'Africa/Casablanca') }}</strong><span>{{ trip.reservations }} réservation{{ trip.reservations == 1 ? '' : 's' }}</span></div><span class="status status-{{ trip.status }}">{{ trip.status|capitalize }}</span></article>
         {% else %}
           <div class="empty-state compact empty-dark"><h3>Votre première route commence ici.</h3><p>Ajoutez des étapes et partagez les places disponibles.</p><a class="button button-primary" href="{{ path('driver_publish') }}">Publier un trajet ↗</a></div>
         {% endfor %}

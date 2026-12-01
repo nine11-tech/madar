@@ -37,15 +37,7 @@ docker compose ps
 docker compose logs -f app
 ```
 
-Tests unitaires et intégration MySQL :
-
-```bash
-docker run --rm --network madar_default \
-  -e APP_ENV=test -e APP_SECRET=test-secret \
-  -e DEFAULT_URI=http://localhost:8080 \
-  -e DATABASE_URL='mysql://madar:madar@database:3306/madar?serverVersion=8.4&charset=utf8mb4' \
-  -v "$PWD":/app -w /app madar-app php vendor/bin/phpunit --testdox
-```
+Tests unitaires et intégration MySQL : suivre [docs/TESTING.md](docs/TESTING.md), qui crée une base `madar_test` séparée. Ne lancez pas la suite contre la base `madar` de démonstration.
 
 Le seed déterministe est limité à l’environnement `demo`, jamais exécuté automatiquement en production.
 
@@ -55,4 +47,4 @@ Les fournisseurs sont configurables via `NOMINATIM_BASE_URL` et `OSRM_BASE_URL`.
 
 ## Limites connues
 
-Le déploiement HTTPS réel et la revue visuelle des fixtures `demo` restent à valider dans leur environnement cible. Les scans CI GitHub (Composer audit, Gitleaks, Trivy), le build conteneur et le seed local ont été exécutés et documentés dans `docs/STATUS.md`.
+Le déploiement HTTPS réel reste à valider dans son environnement cible. Les scans CI GitHub (Composer audit, npm audit, Gitleaks, Trivy), le build conteneur et le seed local sont suivis dans `docs/STATUS.md`.

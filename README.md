@@ -4,9 +4,11 @@
 
 Projet EMC PFE Challenge 2026 — **Sujet 3 : Plateforme de covoiturage régional**.
 
+![Accueil MADAR sur desktop, parcours 3D entre villes](docs/screenshots/landing-desktop.png)
+
 ## État actuel
 
-Le socle Symfony 7.4, la réservation transactionnelle par segments, l’annulation/remboursement simulé, les avis participants, la publication conducteur, les meeting points, la recherche avec nombre de passagers, le routage configurable, les notifications, l’espace personnel, une vue opérationnelle administrateur et le packaging Compose sont implémentés. Les preuves courantes sont maintenues dans [docs/STATUS.md](docs/STATUS.md) ; les actions dashboard avancées restent dans le backlog P0.
+Le socle Symfony 7.4, la réservation transactionnelle par segments, l’annulation/remboursement simulé, les avis participants, la publication conducteur, les meeting points, le routage configurable, les notifications, l’espace personnel, une vue opérationnelle administrateur et le packaging Compose sont implémentés. La page d’accueil propose un parcours 3D qui suit les villes au défilement ; les formulaires de recherche, de connexion, de réservation et de publication sont utilisables sur mobile. Les preuves courantes sont maintenues dans [docs/STATUS.md](docs/STATUS.md) ; les actions dashboard avancées restent dans le backlog P0.
 
 ## Lancer le projet
 
@@ -15,6 +17,8 @@ docker compose up -d --build
 ```
 
 Voir [INSTALL.md](INSTALL.md) pour les prérequis, migrations, données de démonstration et vérifications.
+
+Le rendu 3D est construit avec Three.js et esbuild pendant `docker compose build`. Une illustration statique prend le relais si WebGL est indisponible ; les mouvements suivent la préférence système de réduction des animations. [Voir aussi l’écran de connexion](docs/screenshots/auth-desktop.png).
 
 ## Documentation
 

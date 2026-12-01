@@ -17,10 +17,10 @@ Projet EMC PFE Challenge 2026 — **Sujet 3 : Plateforme de covoiturage régiona
 | Comptes et espace personnel | ✅ Vérifié | Authentification, profil, dashboard, notifications et avis après trajet |
 | Administration | ✅ Vérifié sur le périmètre démontré | `/admin`, annulation de trajet avec audit/remboursement/notifications, modération et vues opérationnelles ; pagination et couverture de production restent limitées |
 | Routage et géospatial | 🟡 Partiel | Adaptateurs Nominatim/OSRM, cache et fallback testés ; fournisseur de production à configurer |
-| UI responsive et 3D | ✅ Vérifié | Parcours revus dans Chromium ; Lighthouse mobile 100×4, LCP 1,4 s, CLS 0,002 et axe sans violation sur six écrans clés |
+| UI responsive et 3D | ✅ Vérifié | Parcours revus dans Chromium ; Lighthouse mobile 100×4, LCP 1,4 s, CLS 0,002 et axe sans violation sur sept écrans clés |
 | Déploiement production | 🟡 Préparé, non déployé | Compose production et garde-fous présents ; aucun déploiement externe réel effectué |
 
-Suite locale vérifiée sur MySQL : **28 tests / 141 assertions**. Dernier CI vert : GitHub Actions `46755321098`, commit `69e053f` (tests, sécurité et conteneur réussis). Un E2E sur clone frais a aussi vérifié les parcours principaux de réservation, annulation, avis et administration ; il ne couvre pas tous les chemins possibles.
+Suite locale vérifiée sur MySQL : **28 tests / 141 assertions**. Dernier CI vert avant la release de durcissement : GitHub Actions `46756063436`, commit `3b67cce` (tests, sécurité et conteneur réussis). Le profil de test Docker ajouté dans cette release reproduit migrations, validation Doctrine, PHPUnit et concurrence depuis un clone sans dépendances hôtes.
 
 ## Démarrage local
 
@@ -55,7 +55,7 @@ Flux clés :
 - Une suggestion de tarif routier est calculée par tronçon OSRM à **0,35 DH/km, minimum 10 DH**, sur clic explicite du conducteur ; le tarif saisi reste le fallback si le fournisseur échoue.
 - Après le trajet, les participants autorisés peuvent déposer un avis ; l’administration peut modérer les avis.
 - Le détail peut demander explicitement un tracé OSRM ; la réponse est mise en cache et l’indisponibilité du fournisseur est signalée honnêtement.
-- Le catalogue de villes affiché sur l’accueil et la recherche est géré par Doctrine ORM ; `schema_filter` exclut les tables hors périmètre et `doctrine:schema:validate` passe localement.
+- Le catalogue de villes et la lecture des utilisateurs d’authentification utilisent Doctrine ORM (`CityRepository`, `UserRepository`). Les écritures transactionnelles de réservation restent DBAL pour le verrouillage explicite ; `schema_filter` protège les tables encore détenues par les migrations SQL.
 
 Voir [l’architecture détaillée](docs/ARCHITECTURE.md) et le [modèle de données](docs/MODELE.md).
 

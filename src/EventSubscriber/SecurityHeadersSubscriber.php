@@ -22,16 +22,9 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         }
 
         $response = $event->getResponse();
-        $scriptHashes = [];
-        $content = $response->getContent();
-        if (is_string($content) && preg_match_all('~<script(?:\s[^>]*)?>(.*?)</script>~is', $content, $matches)) {
-            foreach ($matches[1] as $script) {
-                if (trim($script) !== '') {
-                    $scriptHashes[] = "'sha256-".base64_encode(hash('sha256', $script, true))."'";
-                }
-            }
-        }
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' ".implode(' ', $scriptHashes)."; connect-src 'self'; font-src 'self'");
+        // All application scripts are external, same-origin assets. Keeping the
+        // directive explicit avoids trusting generated inline content.
+        $response->headers->set('Content-Security-Policy', "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'");
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');

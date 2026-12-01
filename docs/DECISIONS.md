@@ -21,3 +21,12 @@ Un passager peut annuler une réservation confirmée avant le départ. La politi
 Le conducteur peut annuler un trajet `scheduled` qu’il possède. La politique conducteur (`driver_full_refund_on_trip_cancellation`) rembourse toutes les réservations confirmées. L’opération verrouille le trajet, annule toutes les réservations et rembourse leurs paiements simulés dans la même transaction. Les réservations et allocations restent conservées pour l’audit.
 
 Un trajet terminé fait passer ses réservations confirmées à `completed`. Ensuite, chaque participant peut publier un avis sur l’autre participant une seule fois. Le serveur vérifie la relation à partir des réservations et du conducteur du trajet ; le client ne peut pas déclarer lui-même son éligibilité.
+
+## Journal de décision
+
+| Date | Décision | Conséquence vérifiée |
+|---|---|---|
+| 1 décembre 2026 | Conserver DBAL pour l’inventaire et ajouter l’ORM en lecture pour le catalogue et l’identité | Les verrous MySQL restent explicites ; `CityRepository`, `UserRepository` et `doctrine:schema:validate` passent sans double source d’écriture. |
+| 1 décembre 2026 | Interpréter une date de recherche comme une date locale Africa/Casablanca de l’arrêt d’embarquement | Les bornes sont converties en UTC et la recherche ne filtre plus sur le seul départ global du trajet. |
+| 1 décembre 2026 | Limiter Nominatim par cache et par limiteur global d’une requête par seconde | L’autocomplétion publique reste absente ; l’appel est déclenché explicitement et les résultats hors du Maroc sont rejetés. |
+| 1 décembre 2026 | Construire un profil Docker `test` séparé de l’image runtime | Un clone frais peut exécuter les tests sans installer PHP, Composer ou Node sur l’hôte. |

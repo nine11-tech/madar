@@ -12,6 +12,8 @@ Dernière mise à jour : 2026-12-01.
 
 ## Vérification d’environnement (2026-12-01)
 
+- Refonte visuelle : grille de recherche, formulaires, navigation, tableau de bord et écrans mobiles revus dans Chromium aux largeurs 320, 390, 768 et 1440 px ; aucun débordement horizontal ni erreur console observés sur les écrans publics. La politique CSP autorise les scripts de page par empreinte SHA-256 calculée sur la réponse.
+
 - Docker 29.4.3 et Compose v5.1.3 disponibles.
 - GitHub CLI authentifié comme `nine11-tech`.
 - Image PHP 8.4 construite avec installation Composer verrouillée.

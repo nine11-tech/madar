@@ -135,6 +135,44 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
         });
     }
 
+    public function cancel(string $passengerId, string $bookingId): CancellationReceipt
+    {
+        return $this->connection->transactional(function () use ($passengerId, $bookingId): CancellationReceipt {
+            $booking = $this->connection->fetchAssociative(
+                'SELECT id, trip_id, passenger_id, total_minor_units, status FROM bookings WHERE id = ? FOR UPDATE',
+                [$bookingId],
+            );
+            if ($booking === false || $booking['passenger_id'] !== $passengerId) {
+                throw BookingException::invalid('Réservation introuvable ou accès non autorisé.');
+            }
+            if ($booking['status'] === 'cancelled') {
+                return new CancellationReceipt($bookingId, (int) $booking['total_minor_units'], true);
+            }
+            if ($booking['status'] !== 'confirmed') {
+                throw BookingException::invalid('Cette réservation ne peut plus être annulée.');
+            }
+
+            $trip = $this->connection->fetchAssociative(
+                'SELECT departure_at FROM trips WHERE id = ? FOR UPDATE',
+                [$booking['trip_id']],
+            );
+            if ($trip === false || new DateTimeImmutable((string) $trip['departure_at'], new DateTimeZone('UTC')) <= new DateTimeImmutable('now', new DateTimeZone('UTC'))) {
+                throw BookingException::invalid('Le départ est passé ; la réservation ne peut plus être annulée.');
+            }
+
+            $this->connection->executeStatement(
+                'UPDATE bookings SET status = ?, cancelled_at = UTC_TIMESTAMP(6) WHERE id = ?',
+                ['cancelled', $bookingId],
+            );
+            $this->connection->executeStatement(
+                'UPDATE simulated_payments SET status = ? WHERE booking_id = ? AND status = ?',
+                ['refunded', $bookingId, 'succeeded'],
+            );
+
+            return new CancellationReceipt($bookingId, (int) $booking['total_minor_units']);
+        });
+    }
+
     private function receiptFor(string $bookingId): BookingReceipt
     {
         $booking = $this->connection->fetchAssociative('SELECT id, total_minor_units, quantity FROM bookings WHERE id = ?', [$bookingId]);

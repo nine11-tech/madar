@@ -81,6 +81,30 @@ final class BookingServiceTest extends KernelTestCase
         $this->bookings->book('driver', 'trip-1', 0, 1, 1, 'driver-booking-1');
     }
 
+    public function testCancellationReleasesOnlyItsAllocationAndRefundsOnce(): void
+    {
+        $booking = $this->bookings->book('passenger', 'trip-1', 1, 3, 1, 'cancel-booking-1');
+
+        $cancelled = $this->bookings->cancel('passenger', $booking->bookingId);
+        $repeated = $this->bookings->cancel('passenger', $booking->bookingId);
+        $replacement = $this->bookings->book('passenger-2', 'trip-1', 1, 3, 1, 'cancel-booking-2');
+
+        self::assertSame($booking->totalMinorUnits, $cancelled->refundedMinorUnits);
+        self::assertTrue($repeated->alreadyCancelled);
+        self::assertSame($booking->totalMinorUnits, $replacement->totalMinorUnits);
+        self::assertSame('cancelled', $this->db->fetchOne('SELECT status FROM bookings WHERE id = ?', [$booking->bookingId]));
+        self::assertSame('refunded', $this->db->fetchOne('SELECT status FROM simulated_payments WHERE booking_id = ?', [$booking->bookingId]));
+        self::assertSame(1, (int) $this->db->fetchOne("SELECT COUNT(*) FROM bookings WHERE status = 'cancelled'"));
+    }
+
+    public function testPassengerCannotCancelAnotherPassengerBooking(): void
+    {
+        $booking = $this->bookings->book('passenger', 'trip-1', 0, 1, 1, 'owner-booking-1');
+
+        $this->expectException(BookingException::class);
+        $this->bookings->cancel('passenger-2', $booking->bookingId);
+    }
+
     private function now(): string
     {
         return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');

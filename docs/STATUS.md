@@ -20,9 +20,10 @@ Dernière mise à jour : 2026-12-01.
 - Migration MySQL exécutée sur Compose : 9 tables métier créées.
 - Test d’intégration MySQL : 7 tests, 13 assertions, succès.
 - Test manuel de concurrence : deux réservations concurrentes de la dernière place, une seule acceptée.
+- Annulation passager vérifiée : libération de la portion, remboursement simulé, répétition sans double effet et refus d’un autre passager.
 
 ## P0 suivant
 
 1. Ajouter le modèle utilisateur/authentification et les contrôleurs métier.
-2. Ajouter l’annulation transactionnelle et les règles de revue.
+2. Ajouter l’annulation conducteur, les règles de revue et les notifications.
 3. Livrer les parcours UI et l’environnement Compose.

@@ -13,3 +13,7 @@
 - Compteur global de places : incorrect pour les portions et vulnérable à la concurrence.
 - Disponibilité calculée uniquement en JavaScript ou Redis : non autoritative.
 - Modification libre d’un trajet réservé : risque de rupture de contrat ; annulabilité explicite préférée.
+
+## Annulation implémentée
+
+Un passager peut annuler une réservation confirmée avant le départ. La réservation passe à `cancelled`, le paiement simulé passe à `refunded` et les lignes `booking_segment` sont conservées pour l’audit mais ne sont plus comptées dans la disponibilité. Une répétition de la même annulation est sans effet et renvoie le même montant remboursé. Un autre passager ne peut pas annuler la réservation.

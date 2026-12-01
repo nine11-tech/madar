@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Application\Trip\TripSearchService;
-use Doctrine\DBAL\Connection;
+use App\Repository\CityRepository;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -14,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class SearchController extends AbstractController
 {
-    public function __construct(private readonly TripSearchService $search, private readonly Connection $connection) {}
+    public function __construct(private readonly TripSearchService $search, private readonly CityRepository $cities) {}
 
     #[Route('/search', name: 'search', methods: ['GET'])]
     public function __invoke(Request $request): Response
@@ -40,7 +40,7 @@ final class SearchController extends AbstractController
             'passengers' => $passengers,
             'trips' => $trips,
             'error' => $error,
-            'cities' => $this->connection->fetchAllAssociative('SELECT name, slug FROM cities ORDER BY name'),
+            'cities' => $this->cities->findForCatalogue(),
         ]);
     }
 }

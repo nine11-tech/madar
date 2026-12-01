@@ -23,6 +23,8 @@ Pour une réservation `[origin, destination)` la quantité demandée doit être 
 
 La migration concrète est `migrations/Version20261201140000.php`. Elle crée les tables `users`, `cities`, `trips`, `trip_stops`, `trip_segments`, `bookings`, `booking_segments`, `simulated_payments` et `idempotency_records`. Les allocations annulées restent dans l’historique ; elles ne sont simplement plus comptées dans la disponibilité.
 
+> **Schéma et migrations — avertissement important.** Le schéma complet est détenu par les migrations DBAL et leurs requêtes SQL brutes. Doctrine ORM ne mappe ici que la table `cities`; `doctrine.dbal.schema_filter` laisse aussi visible `doctrine_migration_versions` pour que les commandes de migration fonctionnent, et exclut les autres tables de la comparaison ORM. N’exécutez **jamais** `doctrine:schema:update` (avec ou sans `--force`) sur cette application : sa portée ne remplace pas les migrations et pourrait proposer de supprimer les tables gérées par DBAL. Utilisez exclusivement `doctrine:migrations:migrate` pour faire évoluer le schéma.
+
 `App\Application\Booking\BookingService` verrouille d’abord le trajet, puis les lignes de segment dans l’ordre `sequence_no`. La capacité est relue sous verrou avant l’écriture de la réservation et de son paiement simulé. La clé d’idempotence est également verrouillée dans la transaction afin qu’une répétition renvoie la même réservation sans recréer de paiement.
 
 ## Indexation prévue

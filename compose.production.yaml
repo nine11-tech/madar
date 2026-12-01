@@ -1,0 +1,39 @@
+services:
+  app:
+    image: ${MADAR_IMAGE:-ghcr.io/nine11-tech/madar:latest}
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      DEFAULT_URI: ${DEFAULT_URI:?set DEFAULT_URI}
+      MADAR_ALLOW_INSECURE_DEFAULTS: "0"
+      NOMINATIM_BASE_URL: ${NOMINATIM_BASE_URL:-https://nominatim.openstreetmap.org}
+      OSRM_BASE_URL: ${OSRM_BASE_URL:-https://router.project-osrm.org}
+    expose: ["8000"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/health/live') === false ? 1 : 0);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  proxy:
+    image: caddy:2.10.2-alpine
+    environment:
+      MADAR_HOSTNAME: ${MADAR_HOSTNAME:?set MADAR_HOSTNAME}
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -12,7 +12,19 @@ Le profil Compose est une démonstration locale : il utilise des identifiants My
 
 ## Production
 
-Construire l’image depuis un commit testé, fournir `APP_SECRET` et `DATABASE_URL` via le gestionnaire de secrets, désactiver l’exception `MADAR_ALLOW_INSECURE_DEFAULTS`, puis exécuter les migrations une seule fois avant de mettre les réplicas applicatifs derrière un reverse proxy TLS. MySQL et Redis éventuel ne sont pas exposés publiquement.
+Le fichier `compose.production.yaml` fournit le profil de déploiement de l’application derrière Caddy. Il suppose que MySQL est un service managé ou un service privé déjà disponible via `DATABASE_URL` ; il n’expose ni MySQL ni Redis. Fournir les variables requises depuis un gestionnaire de secrets, puis lancer les migrations une seule fois avant de publier le proxy :
+
+```bash
+export MADAR_HOSTNAME=madar.example
+export MADAR_IMAGE=ghcr.io/nine11-tech/madar:v0.1.3
+export APP_SECRET='un-secret-long-et-aleatoire'
+export DATABASE_URL='mysql://user:password@mysql.internal:3306/madar?serverVersion=8.4&charset=utf8mb4'
+export DEFAULT_URI='https://madar.example'
+docker compose -f compose.production.yaml run --rm app php bin/console doctrine:migrations:migrate --no-interaction
+docker compose -f compose.production.yaml up -d
+```
+
+Le reverse proxy Caddy termine TLS automatiquement pour un nom DNS public. Le workflow `release.yml` publie des images multi-architecture et un SBOM lorsque le tag `v*` est poussé ; cette publication n’a pas été exécutée sur une infrastructure de production dans ce projet.
 
 Le conteneur refuse les secrets de démonstration lorsque `APP_ENV=prod`. Le reverse proxy doit fournir HTTPS, HSTS et la configuration des proxies de confiance adaptée à l’infrastructure réelle. Aucun serveur payant n’a été provisionné par ce dépôt.
 

@@ -1,0 +1,18 @@
+{% if notifications is not empty %}
+<aside class="dashboard-notifications wrap" aria-label="Notifications">
+    <div class="notification-strip">
+        <span class="notification-mark" aria-hidden="true">✦</span>
+        <div>
+            <strong>{{ notifications|length }} notification{{ notifications|length == 1 ? '' : 's' }}</strong>
+            <div class="notification-items">
+                {% for notification in notifications|slice(0, 3) %}
+                    <span>{{ notification.title }} — {{ notification.body }}</span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</aside>
+<style>
+.dashboard-notifications{padding-top:24px}.notification-strip{display:flex;gap:14px;align-items:flex-start;background:#edf5ef;border:1px solid #cfe2d3;border-radius:16px;padding:16px 20px;color:#1c5b41}.notification-mark{font-size:20px;color:#d18b3f}.notification-items{display:grid;gap:4px;margin-top:5px;color:#42645b;font-size:13px}
+</style>
+{% endif %}

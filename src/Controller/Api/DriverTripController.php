@@ -6,6 +6,7 @@ namespace App\Controller\Api;
 
 use App\Application\Audit\AuditEventLogger;
 use App\Application\Trip\DriverTripException;
+use App\Application\Trip\DriverAnalyticsService;
 use App\Application\Trip\DriverTripService;
 use App\Security\AuthenticatedUser;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -15,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class DriverTripController extends AbstractController
 {
-    public function __construct(private readonly DriverTripService $trips, private readonly AuditEventLogger $audit) {}
+    public function __construct(private readonly DriverTripService $trips, private readonly DriverAnalyticsService $analytics, private readonly AuditEventLogger $audit) {}
 
     #[Route('/api/vehicles', name: 'api_vehicle_create', methods: ['POST'])]
     public function vehicle(Request $request): JsonResponse
@@ -85,6 +86,12 @@ final class DriverTripController extends AbstractController
         }
 
         return new JsonResponse(['data' => $result]);
+    }
+
+    #[Route('/api/driver/analytics', name: 'api_driver_analytics', methods: ['GET'])]
+    public function analytics(): JsonResponse
+    {
+        return new JsonResponse(['data' => $this->analytics->forDriver($this->user()->getId())]);
     }
 
     private function user(): AuthenticatedUser

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Application\Audit\AuditEventLogger;
+use App\Security\AuthenticatedUser;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -13,7 +15,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class AdminController extends AbstractController
 {
-    public function __construct(private readonly Connection $connection) {}
+    public function __construct(private readonly Connection $connection, private readonly AuditEventLogger $audit) {}
 
     #[Route('/api/admin/overview', name: 'api_admin_overview', methods: ['GET'])]
     public function overview(): JsonResponse
@@ -38,5 +40,34 @@ final class AdminController extends AbstractController
         unset($event);
 
         return new JsonResponse(['data' => $events]);
+    }
+
+    #[Route('/api/admin/reviews', name: 'api_admin_reviews', methods: ['GET'])]
+    public function reviews(): JsonResponse
+    {
+        $reviews = $this->connection->fetchAllAssociative(<<<'SQL'
+SELECT r.id, r.trip_id, r.rating, r.comment, r.created_at,
+       a.email AS author_email, recipient.email AS recipient_email
+FROM reviews r
+JOIN users a ON a.id = r.author_id
+JOIN users recipient ON recipient.id = r.recipient_id
+ORDER BY r.created_at DESC LIMIT 100
+SQL);
+
+        return new JsonResponse(['data' => $reviews]);
+    }
+
+    #[Route('/api/admin/reviews/{id}', name: 'api_admin_review_delete', methods: ['DELETE'])]
+    public function deleteReview(string $id): JsonResponse
+    {
+        $review = $this->connection->fetchAssociative('SELECT id, trip_id, rating FROM reviews WHERE id = ?', [$id]);
+        if ($review === false) {
+            return new JsonResponse(['error' => 'Avis introuvable.'], JsonResponse::HTTP_NOT_FOUND);
+        }
+        $this->connection->delete('reviews', ['id' => $id]);
+        $actor = $this->getUser();
+        $this->audit->record($actor instanceof AuthenticatedUser ? $actor->getId() : null, 'review.moderated', 'review', $id, ['trip_id' => $review['trip_id'], 'rating' => (int) $review['rating']]);
+
+        return new JsonResponse(['data' => ['id' => $id, 'deleted' => true]]);
     }
 }

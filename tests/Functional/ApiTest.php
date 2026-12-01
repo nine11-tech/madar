@@ -116,6 +116,12 @@ final class ApiTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/api/driver/trips/'.$published['id'].'/manifest');
         self::assertResponseIsSuccessful();
         self::assertCount(3, json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['stops']);
+        $this->client->request(Request::METHOD_GET, '/api/driver/analytics');
+        self::assertResponseIsSuccessful();
+        $analytics = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
+        self::assertSame(1, $analytics['trips']);
+        self::assertCount(2, $analytics['segments']);
+        self::assertSame(3, $analytics['segments'][0]['available_seats']);
     }
 
     public function testPublicTripSearchReturnsOnlyAvailablePortions(): void
@@ -191,6 +197,9 @@ final class ApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertArrayHasKey('users', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']);
         $this->client->request(Request::METHOD_GET, '/api/admin/audit-events');
+        self::assertResponseIsSuccessful();
+        self::assertIsArray(json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']);
+        $this->client->request(Request::METHOD_GET, '/api/admin/reviews');
         self::assertResponseIsSuccessful();
         self::assertIsArray(json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']);
         $this->client->request(Request::METHOD_GET, '/admin');

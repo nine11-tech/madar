@@ -16,8 +16,8 @@ Dernière mise à jour : 2026-12-01.
 - GitHub CLI authentifié comme `nine11-tech`.
 - Image PHP 8.4 construite avec installation Composer verrouillée.
 - Compose MySQL 8.4 démarré et `/health/live` vérifié en HTTP 200.
-- PHPUnit 11 exécuté dans PHP 8.4 : 23 tests, 91 assertions, succès.
-- Migration MySQL exécutée sur Compose : 11 tables métier créées.
+- PHPUnit 11 exécuté dans PHP 8.4 : 23 tests, 95 assertions, succès.
+- Migration MySQL exécutée sur Compose : 12 tables métier créées.
 - Test d’intégration MySQL : 7 tests, 13 assertions, succès.
 - Test manuel de concurrence : deux réservations concurrentes de la dernière place, une seule acceptée.
 - Annulation passager vérifiée : libération de la portion, remboursement simulé, répétition sans double effet et refus d’un autre passager.
@@ -34,7 +34,8 @@ Dernière mise à jour : 2026-12-01.
 - Espace personnel `/dashboard`, profil `/api/me` et vue opérationnelle `/api/admin/overview` ajoutés ; autorisation administrateur vérifiée par test négatif puis rôle serveur.
 - CI de sécurité vérifiée sur le dernier run : Composer audit, Gitleaks et Trivy filesystem passent ; le build et le smoke test conteneur passent également.
 - API booking list, prévisualisation d’annulation, détail public d’un trajet, manifeste conducteur par arrêt et audit opérationnel administrateur ajoutés et couverts par les tests fonctionnels.
-- Meeting points, centre de notifications, token CSRF de session et rate limiting des mutations ajoutés ; le token manquant est vérifié par test fonctionnel.
+- Meeting points, centre de notifications affiché dans l’espace personnel, token CSRF de session et rate limiting des mutations ajoutés ; le token manquant est vérifié par test fonctionnel.
+- Analytics conducteur ajoutées : réservations, places vendues, revenu simulé et occupation par segment via `/api/driver/analytics`.
 
 ## P0 suivant
 

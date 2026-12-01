@@ -37,9 +37,9 @@ Dernière mise à jour : 2026-12-01.
 - API booking list, prévisualisation d’annulation, détail public d’un trajet, manifeste conducteur par arrêt et audit opérationnel administrateur ajoutés et couverts par les tests fonctionnels.
 - Meeting points, centre de notifications affiché dans l’espace personnel, token CSRF de session et rate limiting des mutations ajoutés ; le token manquant est vérifié par test fonctionnel.
 - Analytics conducteur ajoutées : réservations, places vendues, revenu simulé et occupation par segment via `/api/driver/analytics`.
+- Surfaces navigateur ajoutées : authentification `/auth`, réservation depuis le détail d’un trajet, assistant de publication `/driver/publish` et modération des avis dans `/admin`.
 
 ## P0 suivant
 
-1. Enrichir le dashboard avec publication conducteur guidée et actions de réservation dans l’interface.
-2. Étendre l’administration à la modération des avis et à la gestion des meeting points.
-3. Finaliser les vérifications navigateur, performance et déploiement HTTPS réel.
+1. Ajouter une gestion visuelle des meeting points et enrichir les préférences de profil.
+2. Finaliser les vérifications navigateur, performance et déploiement HTTPS réel.

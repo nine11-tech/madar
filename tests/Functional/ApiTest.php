@@ -162,6 +162,9 @@ final class ApiTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/search?origin=agadir&destination=marrakech');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Aucun trajet', $this->client->getResponse()->getContent());
+        $this->client->request(Request::METHOD_GET, '/auth');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Créer un compte', $this->client->getResponse()->getContent());
     }
 
     public function testHealthEndpointsAndSecurityHeadersAreExposed(): void
@@ -205,6 +208,7 @@ final class ApiTest extends WebTestCase
         $this->client->request(Request::METHOD_GET, '/admin');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Administration', $this->client->getResponse()->getContent());
+        self::assertStringContainsString('Avis récents', $this->client->getResponse()->getContent());
     }
 
     public function testAuthenticatedDashboardRendersPersonalizedData(): void
@@ -215,6 +219,9 @@ final class ApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Votre espace', $this->client->getResponse()->getContent());
         self::assertStringContainsString('dashboard@test.local', $this->client->getResponse()->getContent());
+        $this->client->request(Request::METHOD_GET, '/driver/publish');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Publier le trajet', $this->client->getResponse()->getContent());
     }
 
     private function enableCsrf(): void

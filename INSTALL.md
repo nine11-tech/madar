@@ -21,7 +21,13 @@ docker compose run --rm migration
 docker compose run --rm demo-seed
 ```
 
-Les comptes sont `demo-driver@madar.local` et `demo-passenger@madar.local`. Le mot de passe `MadarDemo2026!` est réservé à la démonstration locale et ne doit pas être réutilisé ailleurs.
+Comptes de démonstration :
+
+- utilisateur conducteur : `demo-driver@madar.local` / `MadarDemo2026!`
+- utilisateur passager : `demo-passenger@madar.local` / `MadarDemo2026!`
+- administrateur de démonstration : `demo-admin@madar.local` / `MadarAdminDemo2026!`
+
+Le compte administrateur permet de vérifier `http://localhost:8080/admin`. Ces mots de passe sont réservés à la démonstration locale et ne doivent pas être réutilisés ailleurs.
 
 ## Vérifications
 
@@ -32,7 +38,7 @@ docker compose logs -f app
 
 Tests unitaires et intégration MySQL : suivre [docs/TESTING.md](docs/TESTING.md), qui crée une base `madar_test` séparée. Ne lancez pas la suite contre la base `madar` de démonstration.
 
-Le seed déterministe est limité à l’environnement `demo` et n’est pas ajouté à `compose.production.yaml`.
+Le seed déterministe, y compris le compte administrateur, est limité à l’environnement `demo` et n’est pas ajouté à `compose.production.yaml`. Il refuse explicitement toute exécution hors de `APP_ENV=demo`.
 
 ## Routage
 

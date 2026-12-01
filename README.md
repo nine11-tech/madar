@@ -36,9 +36,11 @@ Comptes de démonstration :
 
 - `demo-driver@madar.local`
 - `demo-passenger@madar.local`
-- Mot de passe : `MadarDemo2026!`
+- `demo-admin@madar.local` (administration)
+- Mot de passe conducteur/passager : `MadarDemo2026!`
+- Mot de passe administrateur : `MadarAdminDemo2026!`
 
-Ces identifiants sont réservés à la démonstration locale. Voir [INSTALL.md](INSTALL.md) pour les vérifications, le routage et les opérations ponctuelles.
+Ces identifiants sont réservés à la démonstration locale. Le seed est refusé hors de `APP_ENV=demo`. Voir [INSTALL.md](INSTALL.md) pour les vérifications, le routage et les opérations ponctuelles.
 
 ## Architecture et flux principaux
 

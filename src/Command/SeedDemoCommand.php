@@ -42,6 +42,7 @@ final class SeedDemoCommand extends Command
             'passenger' => '00000000-0000-4000-8000-000000000002',
             'vehicle' => '00000000-0000-4000-8000-000000000003',
             'trip' => '00000000-0000-4000-8000-000000000004',
+            'admin' => '00000000-0000-4000-8000-000000000005',
         ];
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $departure = $now->modify('+2 days')->setTime(8, 0);
@@ -56,6 +57,7 @@ final class SeedDemoCommand extends Command
         $this->connection->transactional(function () use ($ids, $cities, $now, $departure, $times): void {
             $this->ensureUser($ids['driver'], 'demo-driver@madar.local', 'Conducteur démonstration', 'MadarDemo2026!');
             $this->ensureUser($ids['passenger'], 'demo-passenger@madar.local', 'Passager démonstration', 'MadarDemo2026!');
+            $this->ensureUser($ids['admin'], 'demo-admin@madar.local', 'Administration démonstration', 'MadarAdminDemo2026!', ['ROLE_ADMIN']);
             foreach ($cities as [$id, $name, $slug, $latitude, $longitude]) {
                 $this->connection->executeStatement('INSERT INTO cities (id, name, slug, latitude, longitude) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), latitude = VALUES(latitude), longitude = VALUES(longitude)', [$id, $name, $slug, $latitude, $longitude]);
             }
@@ -92,19 +94,23 @@ final class SeedDemoCommand extends Command
         return Command::SUCCESS;
     }
 
-    private function ensureUser(string $id, string $email, string $displayName, string $password): void
+    /** @param list<string> $roles */
+    private function ensureUser(string $id, string $email, string $displayName, string $password, array $roles = ['ROLE_USER']): void
     {
         $existing = $this->connection->fetchOne('SELECT id FROM users WHERE id = ?', [$id]);
         if ($existing !== false) {
+            $this->connection->update('users', ['roles' => json_encode(array_values(array_unique([...$roles, 'ROLE_USER'])), JSON_THROW_ON_ERROR)], ['id' => $id]);
+
             return;
         }
-        $user = new AuthenticatedUser($id, $email, '', ['ROLE_USER']);
+        $effectiveRoles = array_values(array_unique([...$roles, 'ROLE_USER']));
+        $user = new AuthenticatedUser($id, $email, '', $effectiveRoles);
         $this->connection->insert('users', [
             'id' => $id,
             'email' => $email,
             'display_name' => $displayName,
             'password_hash' => $this->passwordHasher->hashPassword($user, $password),
-            'roles' => json_encode(['ROLE_USER'], JSON_THROW_ON_ERROR),
+            'roles' => json_encode($effectiveRoles, JSON_THROW_ON_ERROR),
             'created_at' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'),
         ]);
     }

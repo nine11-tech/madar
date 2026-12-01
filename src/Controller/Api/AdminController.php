@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\Application\Audit\AuditEventLogger;
+use App\Application\Trip\DriverTripException;
+use App\Application\Trip\DriverTripService;
 use App\Security\AuthenticatedUser;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -15,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class AdminController extends AbstractController
 {
-    public function __construct(private readonly Connection $connection, private readonly AuditEventLogger $audit) {}
+    public function __construct(private readonly Connection $connection, private readonly AuditEventLogger $audit, private readonly DriverTripService $trips) {}
 
     #[Route('/api/admin/overview', name: 'api_admin_overview', methods: ['GET'])]
     public function overview(): JsonResponse
@@ -69,5 +71,29 @@ SQL);
         $this->audit->record($actor instanceof AuthenticatedUser ? $actor->getId() : null, 'review.moderated', 'review', $id, ['trip_id' => $review['trip_id'], 'rating' => (int) $review['rating']]);
 
         return new JsonResponse(['data' => ['id' => $id, 'deleted' => true]]);
+    }
+
+    #[Route('/api/admin/trips/{id}/cancel', name: 'api_admin_trip_cancel', methods: ['DELETE'])]
+    public function cancelTrip(string $id): JsonResponse
+    {
+        $trip = $this->connection->fetchAssociative('SELECT driver_id FROM trips WHERE id = ?', [$id]);
+        if ($trip === false) {
+            return new JsonResponse(['error' => 'Trajet introuvable.'], JsonResponse::HTTP_NOT_FOUND);
+        }
+
+        try {
+            $result = $this->trips->cancel((string) $trip['driver_id'], $id);
+        } catch (DriverTripException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $actor = $this->getUser();
+        $this->audit->record($actor instanceof AuthenticatedUser ? $actor->getId() : null, 'trip.cancelled', 'trip', $result['trip_id'], [
+            'cancelled_bookings' => $result['cancelled_bookings'],
+            'refunded_minor_units' => $result['refunded_minor_units'],
+            'source' => 'admin',
+        ]);
+
+        return new JsonResponse(['data' => $result]);
     }
 }

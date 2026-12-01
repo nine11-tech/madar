@@ -231,6 +231,30 @@ final class ApiTest extends WebTestCase
         self::assertStringContainsString('Avis récents', $this->client->getResponse()->getContent());
     }
 
+    public function testAdminCanCancelScheduledTripButNormalUserCannot(): void
+    {
+        $now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $future = (new DateTimeImmutable('+1 day', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $password = password_hash('test', PASSWORD_BCRYPT);
+        $this->db->insert('users', ['id' => 'driver', 'email' => 'driver@test.local', 'display_name' => 'Driver', 'password_hash' => $password, 'roles' => '["ROLE_USER"]', 'created_at' => $now]);
+        $this->db->insert('users', ['id' => 'normal', 'email' => 'normal@test.local', 'display_name' => 'Normal', 'password_hash' => $password, 'roles' => '["ROLE_USER"]', 'created_at' => $now]);
+        $this->db->insert('users', ['id' => 'admin', 'email' => 'admin@test.local', 'display_name' => 'Admin', 'password_hash' => $password, 'roles' => '["ROLE_ADMIN"]', 'created_at' => $now]);
+        $this->db->insert('trips', ['id' => 'admin-trip', 'driver_id' => 'driver', 'status' => 'scheduled', 'departure_at' => $future, 'created_at' => $now]);
+
+        $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'normal@test.local', 'password' => 'test'], JSON_THROW_ON_ERROR));
+        $this->enableCsrf();
+        $this->client->request(Request::METHOD_DELETE, '/api/admin/trips/admin-trip/cancel');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->request(Request::METHOD_POST, '/api/logout');
+        $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'admin@test.local', 'password' => 'test'], JSON_THROW_ON_ERROR));
+        $this->enableCsrf();
+        $this->client->request(Request::METHOD_DELETE, '/api/admin/trips/admin-trip/cancel');
+        self::assertResponseIsSuccessful();
+        self::assertSame('cancelled', $this->db->fetchOne('SELECT status FROM trips WHERE id = ?', ['admin-trip']));
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM audit_events WHERE event_type = ? AND entity_id = ?', ['trip.cancelled', 'admin-trip']));
+    }
+
     public function testAuthenticatedDashboardRendersPersonalizedData(): void
     {
         $this->client->request(Request::METHOD_POST, '/api/register', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'dashboard@test.local', 'display_name' => 'Dashboard', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));

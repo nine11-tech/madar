@@ -20,7 +20,7 @@ Projet EMC PFE Challenge 2026 — **Sujet 3 : Plateforme de covoiturage régiona
 | UI responsive et 3D | ✅ Vérifié | Parcours revus dans Chromium ; Lighthouse mobile 100×4, LCP 1,4 s, CLS 0,002 et axe sans violation sur six écrans clés |
 | Déploiement production | 🟡 Préparé, non déployé | Compose production et garde-fous présents ; aucun déploiement externe réel effectué |
 
-Suite locale vérifiée sur MySQL : **28 tests / 141 assertions**. Dernier CI vert : GitHub Actions `46753719962`, commit `0d0ed8a` (tests, sécurité et conteneur réussis). Un E2E sur clone frais a aussi vérifié les parcours principaux de réservation, annulation, avis et administration ; il ne couvre pas tous les chemins possibles.
+Suite locale vérifiée sur MySQL : **28 tests / 141 assertions**. Dernier CI vert : GitHub Actions `46755321098`, commit `69e053f` (tests, sécurité et conteneur réussis). Un E2E sur clone frais a aussi vérifié les parcours principaux de réservation, annulation, avis et administration ; il ne couvre pas tous les chemins possibles.
 
 ## Démarrage local
 

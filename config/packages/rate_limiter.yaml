@@ -1,0 +1,6 @@
+framework:
+    rate_limiter:
+        api_mutations:
+            policy: token_bucket
+            limit: 120
+            rate: { interval: '1 minute', amount: 120 }

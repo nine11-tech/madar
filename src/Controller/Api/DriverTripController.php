@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Application\Audit\AuditEventLogger;
 use App\Application\Trip\DriverTripException;
 use App\Application\Trip\DriverTripService;
 use App\Security\AuthenticatedUser;
@@ -14,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class DriverTripController extends AbstractController
 {
-    public function __construct(private readonly DriverTripService $trips) {}
+    public function __construct(private readonly DriverTripService $trips, private readonly AuditEventLogger $audit) {}
 
     #[Route('/api/vehicles', name: 'api_vehicle_create', methods: ['POST'])]
     public function vehicle(Request $request): JsonResponse
@@ -27,6 +28,7 @@ final class DriverTripController extends AbstractController
         } catch (\JsonException) {
             return new JsonResponse(['error' => 'JSON invalide.'], JsonResponse::HTTP_BAD_REQUEST);
         }
+        $this->audit->record($this->user()->getId(), 'vehicle.created', 'vehicle', $vehicle['id']);
 
         return new JsonResponse(['data' => $vehicle], JsonResponse::HTTP_CREATED);
     }
@@ -42,6 +44,7 @@ final class DriverTripController extends AbstractController
         } catch (\JsonException) {
             return new JsonResponse(['error' => 'JSON invalide.'], JsonResponse::HTTP_BAD_REQUEST);
         }
+        $this->audit->record($this->user()->getId(), 'trip.published', 'trip', $result['id'], ['segment_count' => $result['segment_count']]);
 
         return new JsonResponse(['data' => $result], JsonResponse::HTTP_CREATED);
     }
@@ -54,6 +57,7 @@ final class DriverTripController extends AbstractController
         } catch (DriverTripException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_FORBIDDEN);
         }
+        $this->audit->record($this->user()->getId(), 'trip.cancelled', 'trip', $result['trip_id'], ['cancelled_bookings' => $result['cancelled_bookings']]);
 
         return new JsonResponse(['data' => $result]);
     }
@@ -65,6 +69,19 @@ final class DriverTripController extends AbstractController
             $result = $this->trips->complete($this->user()->getId(), $id);
         } catch (DriverTripException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        $this->audit->record($this->user()->getId(), 'trip.completed', 'trip', $result['trip_id'], ['completed_bookings' => $result['completed_bookings']]);
+
+        return new JsonResponse(['data' => $result]);
+    }
+
+    #[Route('/api/driver/trips/{id}/manifest', name: 'api_driver_trip_manifest', methods: ['GET'])]
+    public function manifest(string $id): JsonResponse
+    {
+        try {
+            $result = $this->trips->manifest($this->user()->getId(), $id);
+        } catch (DriverTripException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_FORBIDDEN);
         }
 
         return new JsonResponse(['data' => $result]);

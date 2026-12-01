@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Application\Audit\AuditEventLogger;
 use App\Application\Review\ReviewException;
 use App\Application\Review\ReviewService;
 use App\Security\AuthenticatedUser;
@@ -14,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class ReviewController extends AbstractController
 {
-    public function __construct(private readonly ReviewService $reviews) {}
+    public function __construct(private readonly ReviewService $reviews, private readonly AuditEventLogger $audit) {}
 
     #[Route('/api/reviews', name: 'api_review_create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
@@ -27,6 +28,7 @@ final class ReviewController extends AbstractController
         } catch (\JsonException) {
             return new JsonResponse(['error' => 'JSON invalide.'], JsonResponse::HTTP_BAD_REQUEST);
         }
+        $this->audit->record($this->user()->getId(), 'review.created', 'review', $result['id'], ['trip_id' => $result['trip_id'], 'rating' => $result['rating']]);
 
         return new JsonResponse(['data' => $result], JsonResponse::HTTP_CREATED);
     }

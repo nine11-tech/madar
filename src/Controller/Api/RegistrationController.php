@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Application\Audit\AuditEventLogger;
 use App\Security\AuthenticatedUser;
 use App\Shared\IdGenerator;
 use Doctrine\DBAL\Connection;
@@ -18,6 +19,7 @@ final class RegistrationController
     public function __construct(
         private readonly Connection $connection,
         private readonly UserPasswordHasherInterface $passwordHasher,
+        private readonly AuditEventLogger $audit,
     ) {}
 
     #[Route('/api/register', name: 'api_register', methods: ['POST'])]
@@ -56,6 +58,7 @@ final class RegistrationController
         } catch (UniqueConstraintViolationException) {
             return new JsonResponse(['error' => 'Cette adresse email est déjà utilisée.'], JsonResponse::HTTP_CONFLICT);
         }
+        $this->audit->record($user->getId(), 'user.registered', 'user', $user->getId());
 
         return new JsonResponse(['id' => $user->getId(), 'email' => $email, 'display_name' => $displayName], JsonResponse::HTTP_CREATED);
     }

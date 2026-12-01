@@ -13,7 +13,32 @@ final class BookingService
 {
     private const OPERATION = 'booking.create';
 
-    public function __construct(private readonly Connection $connection) {}
+    public function __construct(private readonly Connection $connection, private readonly CancellationPolicy $cancellationPolicy) {}
+
+    /** @return array{booking_id: string, refund_minor_units: int, policy: string, consequence: string} */
+    public function cancellationPreview(string $passengerId, string $bookingId): array
+    {
+        $booking = $this->connection->fetchAssociative(<<<'SQL'
+SELECT b.id, b.passenger_id, b.total_minor_units, b.status, t.departure_at
+FROM bookings b JOIN trips t ON t.id = b.trip_id WHERE b.id = ?
+SQL, [$bookingId]);
+        if ($booking === false || $booking['passenger_id'] !== $passengerId) {
+            throw BookingException::invalid('Réservation introuvable ou accès non autorisé.');
+        }
+        if ($booking['status'] === 'cancelled') {
+            return ['booking_id' => $bookingId, 'refund_minor_units' => (int) $booking['total_minor_units'], 'policy' => 'already_cancelled', 'consequence' => 'Cette réservation est déjà annulée.'];
+        }
+        if ($booking['status'] !== 'confirmed') {
+            throw BookingException::invalid('Cette réservation ne peut plus être annulée.');
+        }
+        $policy = $this->cancellationPolicy->passenger(
+            (int) $booking['total_minor_units'],
+            new DateTimeImmutable((string) $booking['departure_at'], new DateTimeZone('UTC')),
+            new DateTimeImmutable('now', new DateTimeZone('UTC')),
+        );
+
+        return ['booking_id' => $bookingId, ...$policy];
+    }
 
     public function book(
         string $passengerId,
@@ -157,9 +182,11 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
                 'SELECT departure_at FROM trips WHERE id = ? FOR UPDATE',
                 [$booking['trip_id']],
             );
-            if ($trip === false || new DateTimeImmutable((string) $trip['departure_at'], new DateTimeZone('UTC')) <= new DateTimeImmutable('now', new DateTimeZone('UTC'))) {
-                throw BookingException::invalid('Le départ est passé ; la réservation ne peut plus être annulée.');
-            }
+            $policy = $this->cancellationPolicy->passenger(
+                (int) $booking['total_minor_units'],
+                new DateTimeImmutable((string) ($trip['departure_at'] ?? ''), new DateTimeZone('UTC')),
+                new DateTimeImmutable('now', new DateTimeZone('UTC')),
+            );
 
             $this->connection->executeStatement(
                 'UPDATE bookings SET status = ?, cancelled_at = UTC_TIMESTAMP(6) WHERE id = ?',
@@ -170,7 +197,7 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
                 ['refunded', $bookingId, 'succeeded'],
             );
 
-            return new CancellationReceipt($bookingId, (int) $booking['total_minor_units']);
+            return new CancellationReceipt($bookingId, $policy['refund_minor_units']);
         });
     }
 

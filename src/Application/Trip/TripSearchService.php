@@ -14,7 +14,7 @@ final class TripSearchService
     public function __construct(private readonly Connection $connection) {}
 
     /** @return list<array<string, mixed>> */
-    public function search(string $originSlug, string $destinationSlug, ?string $date = null): array
+    public function search(string $originSlug, string $destinationSlug, ?string $date = null, int $passengers = 1): array
     {
         $originSlug = strtolower(trim($originSlug));
         $destinationSlug = strtolower(trim($destinationSlug));
@@ -23,6 +23,9 @@ final class TripSearchService
         }
         if ($originSlug === $destinationSlug) {
             throw new InvalidArgumentException('Le départ et la destination doivent être différents.');
+        }
+        if ($passengers < 1 || $passengers > 8) {
+            throw new InvalidArgumentException('Le nombre de passagers doit être compris entre 1 et 8.');
         }
 
         $parameters = [$originSlug, $destinationSlug];
@@ -39,6 +42,7 @@ final class TripSearchService
             $parameters[] = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s');
             $dateClause = ' AND t.departure_at >= ?';
         }
+        $parameters[] = $passengers;
 
         $sql = <<<'SQL'
 SELECT t.id, t.departure_at, os.position AS origin_position, ds.position AS destination_position,
@@ -64,7 +68,7 @@ SQL;
         $sql .= $dateClause;
         $sql .= <<<'SQL'
 GROUP BY t.id, t.departure_at, os.position, ds.position, oc.name, dc.name
-HAVING MIN(ts.capacity - COALESCE(active.reserved_quantity, 0)) > 0
+HAVING MIN(ts.capacity - COALESCE(active.reserved_quantity, 0)) >= ?
 ORDER BY t.departure_at ASC
 LIMIT 50
 SQL;

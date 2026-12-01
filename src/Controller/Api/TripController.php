@@ -22,6 +22,7 @@ final class TripController
                 (string) $request->query->get('origin', ''),
                 (string) $request->query->get('destination', ''),
                 $request->query->get('date'),
+                (int) $request->query->get('passengers', 1),
             );
         } catch (InvalidArgumentException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);

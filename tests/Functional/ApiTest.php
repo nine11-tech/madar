@@ -20,7 +20,7 @@ final class ApiTest extends WebTestCase
     {
         $this->client = self::createClient();
         $this->db = self::getContainer()->get('doctrine.dbal.default_connection');
-        foreach (['reviews', 'idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'vehicles', 'cities', 'users'] as $table) {
+        foreach (['notifications', 'audit_events', 'reviews', 'idempotency_records', 'simulated_payments', 'booking_segments', 'trip_segments', 'trip_stops', 'bookings', 'trips', 'vehicles', 'meeting_points', 'cities', 'users'] as $table) {
             $this->db->executeStatement('DELETE FROM '.$table);
         }
     }
@@ -68,11 +68,25 @@ final class ApiTest extends WebTestCase
         $this->client->request(Request::METHOD_POST, '/api/register', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'passenger@test.local', 'display_name' => 'Passenger', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
         $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'passenger@test.local', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
+        $this->client->request(Request::METHOD_POST, '/api/bookings', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_IDEMPOTENCY_KEY' => 'csrf-check-1'], content: '{}');
+        self::assertResponseStatusCodeSame(419);
+        $this->enableCsrf();
 
         $this->client->request(Request::METHOD_POST, '/api/bookings', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_IDEMPOTENCY_KEY' => 'http-booking-1'], content: json_encode(['trip_id' => 'trip-1', 'origin_position' => 0, 'destination_position' => 1, 'quantity' => 1], JSON_THROW_ON_ERROR));
 
         self::assertResponseStatusCodeSame(201);
         self::assertSame(3500, json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['total_minor_units']);
+
+        $this->client->request(Request::METHOD_GET, '/api/bookings');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']);
+        $bookingId = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'][0]['id'];
+        $this->client->request(Request::METHOD_GET, '/api/bookings/'.$bookingId.'/cancellation-preview');
+        self::assertResponseIsSuccessful();
+        self::assertSame('passenger_full_refund_before_departure', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['policy']);
+        $this->client->request(Request::METHOD_GET, '/api/notifications');
+        self::assertResponseIsSuccessful();
+        self::assertNotEmpty(json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']);
     }
 
     public function testAuthenticatedDriverCanPublishVehicleAndMultiStopTrip(): void
@@ -81,8 +95,13 @@ final class ApiTest extends WebTestCase
         foreach ([['city-a', 'Agadir', 'agadir'], ['city-b', 'Essaouira', 'essaouira'], ['city-c', 'Marrakech', 'marrakech']] as $city) {
             $this->db->insert('cities', ['id' => $city[0], 'name' => $city[1], 'slug' => $city[2], 'latitude' => 30, 'longitude' => -9]);
         }
+        $this->db->insert('meeting_points', ['id' => 'point-a', 'city_id' => 'city-a', 'label' => 'Gare routière', 'address' => 'Boulevard Mohammed V', 'latitude' => 30, 'longitude' => -9, 'created_at' => $future->format('Y-m-d H:i:s.u')]);
+        $this->client->request(Request::METHOD_GET, '/api/cities/agadir/meeting-points');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']);
         $this->client->request(Request::METHOD_POST, '/api/register', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'driver-new@test.local', 'display_name' => 'Driver', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
         $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'driver-new@test.local', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+        $this->enableCsrf();
 
         $this->client->request(Request::METHOD_POST, '/api/vehicles', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['make' => 'Dacia', 'model' => 'Logan', 'color' => 'Vert forêt', 'seat_count' => 3], JSON_THROW_ON_ERROR));
         self::assertSame(201, $this->client->getResponse()->getStatusCode(), $this->client->getResponse()->getContent());
@@ -92,7 +111,11 @@ final class ApiTest extends WebTestCase
         $this->client->request(Request::METHOD_POST, '/api/driver/trips', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['vehicle_id' => $vehicleId, 'departure_at' => $times[0], 'stops' => [['city_slug' => 'agadir', 'arrival_at' => $times[0], 'departure_at' => $times[0]], ['city_slug' => 'essaouira', 'arrival_at' => $times[1], 'departure_at' => $times[1]], ['city_slug' => 'marrakech', 'arrival_at' => $times[2], 'departure_at' => $times[2]]], 'segment_prices' => [3500, 4500]], JSON_THROW_ON_ERROR));
 
         self::assertResponseStatusCodeSame(201);
-        self::assertSame(2, json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['segment_count']);
+        $published = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
+        self::assertSame(2, $published['segment_count']);
+        $this->client->request(Request::METHOD_GET, '/api/driver/trips/'.$published['id'].'/manifest');
+        self::assertResponseIsSuccessful();
+        self::assertCount(3, json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['stops']);
     }
 
     public function testPublicTripSearchReturnsOnlyAvailablePortions(): void
@@ -114,6 +137,10 @@ final class ApiTest extends WebTestCase
         $data = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data'];
         self::assertCount(1, $data);
         self::assertSame(2, (int) $data[0]['available_seats']);
+
+        $this->client->request(Request::METHOD_GET, '/trips/trip-1');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Itinéraire', $this->client->getResponse()->getContent());
     }
 
     public function testLandingAndSearchPagesRenderAccessibleFrenchSurface(): void
@@ -151,6 +178,7 @@ final class ApiTest extends WebTestCase
 
         $this->client->request(Request::METHOD_POST, '/api/register', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'admin-check@test.local', 'display_name' => 'Admin Check', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
         $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'admin-check@test.local', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+        $this->enableCsrf();
         $this->client->request(Request::METHOD_GET, '/api/me');
         self::assertResponseIsSuccessful();
         self::assertSame('admin-check@test.local', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['email']);
@@ -158,9 +186,16 @@ final class ApiTest extends WebTestCase
         $this->db->executeStatement('UPDATE users SET roles = ? WHERE email = ?', [json_encode(['ROLE_ADMIN'], JSON_THROW_ON_ERROR), 'admin-check@test.local']);
         $this->client->request(Request::METHOD_POST, '/api/logout');
         $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'admin-check@test.local', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+        $this->enableCsrf();
         $this->client->request(Request::METHOD_GET, '/api/admin/overview');
         self::assertResponseIsSuccessful();
         self::assertArrayHasKey('users', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']);
+        $this->client->request(Request::METHOD_GET, '/api/admin/audit-events');
+        self::assertResponseIsSuccessful();
+        self::assertIsArray(json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']);
+        $this->client->request(Request::METHOD_GET, '/admin');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Administration', $this->client->getResponse()->getContent());
     }
 
     public function testAuthenticatedDashboardRendersPersonalizedData(): void
@@ -171,5 +206,13 @@ final class ApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Votre espace', $this->client->getResponse()->getContent());
         self::assertStringContainsString('dashboard@test.local', $this->client->getResponse()->getContent());
+    }
+
+    private function enableCsrf(): void
+    {
+        $this->client->request(Request::METHOD_GET, '/api/csrf-token');
+        self::assertResponseIsSuccessful();
+        $token = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['token'];
+        $this->client->setServerParameter('HTTP_X_CSRF_TOKEN', $token);
     }
 }

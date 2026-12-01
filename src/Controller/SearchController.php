@@ -21,11 +21,12 @@ final class SearchController extends AbstractController
         $origin = (string) $request->query->get('origin', '');
         $destination = (string) $request->query->get('destination', '');
         $date = $request->query->get('date');
+        $passengers = max(1, (int) $request->query->get('passengers', 1));
         $trips = [];
         $error = null;
         if ($origin !== '' || $destination !== '') {
             try {
-                $trips = $this->search->search($origin, $destination, is_string($date) && $date !== '' ? $date : null);
+            $trips = $this->search->search($origin, $destination, is_string($date) && $date !== '' ? $date : null, $passengers);
             } catch (InvalidArgumentException $exception) {
                 $error = $exception->getMessage();
             }
@@ -35,6 +36,7 @@ final class SearchController extends AbstractController
             'origin' => $origin,
             'destination' => $destination,
             'date' => is_string($date) ? $date : '',
+            'passengers' => $passengers,
             'trips' => $trips,
             'error' => $error,
         ]);

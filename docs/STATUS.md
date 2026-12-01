@@ -16,8 +16,8 @@ Dernière mise à jour : 2026-12-01.
 - GitHub CLI authentifié comme `nine11-tech`.
 - Image PHP 8.4 construite avec installation Composer verrouillée.
 - Compose MySQL 8.4 démarré et `/health/live` vérifié en HTTP 200.
-- PHPUnit 11 exécuté dans PHP 8.4 : 23 tests, 69 assertions, succès.
-- Migration MySQL exécutée sur Compose : 9 tables métier créées.
+- PHPUnit 11 exécuté dans PHP 8.4 : 23 tests, 91 assertions, succès.
+- Migration MySQL exécutée sur Compose : 11 tables métier créées.
 - Test d’intégration MySQL : 7 tests, 13 assertions, succès.
 - Test manuel de concurrence : deux réservations concurrentes de la dernière place, une seule acceptée.
 - Annulation passager vérifiée : libération de la portion, remboursement simulé, répétition sans double effet et refus d’un autre passager.
@@ -33,9 +33,11 @@ Dernière mise à jour : 2026-12-01.
 - Garde de démarrage conteneur vérifiée : les secrets par défaut sont refusés en production, tandis que le profil Compose local reste lançable explicitement.
 - Espace personnel `/dashboard`, profil `/api/me` et vue opérationnelle `/api/admin/overview` ajoutés ; autorisation administrateur vérifiée par test négatif puis rôle serveur.
 - CI de sécurité vérifiée sur le dernier run : Composer audit, Gitleaks et Trivy filesystem passent ; le build et le smoke test conteneur passent également.
+- API booking list, prévisualisation d’annulation, détail public d’un trajet, manifeste conducteur par arrêt et audit opérationnel administrateur ajoutés et couverts par les tests fonctionnels.
+- Meeting points, centre de notifications, token CSRF de session et rate limiting des mutations ajoutés ; le token manquant est vérifié par test fonctionnel.
 
 ## P0 suivant
 
-1. Enrichir le dashboard avec actions de réservation, manifestes par arrêt et notifications.
-2. Étendre l’administration à la modération et aux audits détaillés.
-3. Finaliser CI/CD, packaging production, scans et preuves de déploiement.
+1. Enrichir le dashboard avec publication conducteur guidée et actions de réservation dans l’interface.
+2. Étendre l’administration à la modération des avis et à la gestion des meeting points.
+3. Finaliser les vérifications navigateur, performance et déploiement HTTPS réel.

@@ -24,6 +24,19 @@ final class AdminController extends AbstractController
             'trips_scheduled' => (int) $this->connection->fetchOne("SELECT COUNT(*) FROM trips WHERE status = 'scheduled'"),
             'bookings_confirmed' => (int) $this->connection->fetchOne("SELECT COUNT(*) FROM bookings WHERE status = 'confirmed'"),
             'simulated_revenue_minor_units' => (int) $this->connection->fetchOne("SELECT COALESCE(SUM(amount_minor_units), 0) FROM simulated_payments WHERE status = 'succeeded'"),
+            'audit_events' => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM audit_events'),
         ]]);
+    }
+
+    #[Route('/api/admin/audit-events', name: 'api_admin_audit_events', methods: ['GET'])]
+    public function auditEvents(): JsonResponse
+    {
+        $events = $this->connection->fetchAllAssociative('SELECT a.id, a.event_type, a.entity_type, a.entity_id, a.metadata, a.occurred_at, u.email AS actor_email FROM audit_events a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.occurred_at DESC LIMIT 100');
+        foreach ($events as &$event) {
+            $event['metadata'] = json_decode((string) $event['metadata'], true, 512, JSON_THROW_ON_ERROR);
+        }
+        unset($event);
+
+        return new JsonResponse(['data' => $events]);
     }
 }

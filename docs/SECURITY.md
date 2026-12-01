@@ -1,6 +1,6 @@
 # Sécurité
 
-MADAR applique une défense en profondeur : validation serveur, CSRF Symfony, contrôle d’accès par ressource, requêtes Doctrine paramétrées, secrets par environnement, limitation des mutations et journalisation d’audit sans données sensibles. Les réponses HTTP ajoutent CSP restrictive, protection iframe, `nosniff`, politique de référent et Permissions-Policy.
+MADAR applique une défense en profondeur : validation serveur, CSRF Symfony, contrôle d’accès par ressource, requêtes Doctrine paramétrées, secrets par environnement, limitation des mutations et journalisation d’audit sans données sensibles. Les mutations `/api/*` sont limitées par un token bucket partagé via le cache Symfony. Les réponses HTTP ajoutent CSP restrictive, protection iframe, `nosniff`, politique de référent et Permissions-Policy.
 
 Les réservations critiques ne font jamais confiance à un compteur client : les lignes de segments sont verrouillées dans une transaction MySQL, dans un ordre déterministe. Les URL Nominatim/OSRM sont des paramètres d’exploitation approuvés, jamais une entrée utilisateur.
 

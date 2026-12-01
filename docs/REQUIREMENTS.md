@@ -10,7 +10,11 @@
 | Avis après trajet | `ReviewService` | participants, trajet terminé, unicité | Vérifié |
 | Nominatim + OSRM | `RoutePlanner`, `RouteController` | contrats MockHttpClient + cache + fallback | Vérifié en mock |
 | Docker one-command | `Dockerfile`, `compose.yaml` | Compose local, health live/ready, CI image smoke | Vérifié |
-| Documentation | `docs/`, `INSTALL.md`, `README.md` | présence et cohérence revues | En cours de finalisation |
-| Espace passager/conducteur | `/dashboard`, `/api/me`, `/api/driver/*` | rendu personnalisé + API | Partiel, actions avancées restantes |
-| Administration sécurisée | `/api/admin/overview`, `ROLE_ADMIN` | test négatif normal user + succès admin | Partiel, modération UI restante |
-| Sécurité supply chain | `composer audit`, CI | audit Composer hébergé sans avis | Partiel, secret/image scans à compléter |
+| Documentation | `docs/`, `INSTALL.md`, `README.md` | présence et cohérence revues | Vérifié pour le périmètre livré |
+| Espace passager/conducteur | `/dashboard`, `/api/me`, `/api/bookings`, `/api/driver/*` | rendu personnalisé, booking list, manifeste et tests | Partiel, publication UI avancée restante |
+| Administration sécurisée | `/api/admin/overview`, `/api/admin/audit-events`, `ROLE_ADMIN` | test négatif normal user + succès admin | Partiel, modération UI restante |
+| Sécurité supply chain | `composer audit`, Gitleaks, Trivy CI | dernier run hosted passé | Vérifié |
+| CSRF et limitation mutations | `ApiCsrfSubscriber`, `ApiRateLimitSubscriber` | test 419 sans token + CI | Vérifié |
+| Meeting points | `meeting_points`, optional `trip_stops.meeting_point_id`, city endpoint | migration + publication validation + functional lookup | Vérifié |
+| Notifications | `notifications`, `NotificationService`, `/api/notifications` | booking confirmation and list functional assertion | Partiel, UI de lecture complète restante |
+| Audit events | `audit_events`, `AuditEventLogger`, admin API/page | events written by mutations and admin visibility | Vérifié pour events métier |

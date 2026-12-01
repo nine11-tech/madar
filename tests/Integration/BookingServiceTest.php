@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use App\Application\Booking\BookingException;
+use App\Application\Booking\CancellationPolicy;
 use App\Application\Booking\BookingService;
 use App\Application\Trip\DriverTripService;
 use App\Application\Review\ReviewException;
@@ -23,9 +24,9 @@ final class BookingServiceTest extends KernelTestCase
     {
         self::bootKernel(['environment' => 'test']);
         $this->db = self::getContainer()->get('doctrine.dbal.default_connection');
-        $this->bookings = new BookingService($this->db);
+        $this->bookings = new BookingService($this->db, new CancellationPolicy());
 
-        foreach (['reviews', 'idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'vehicles', 'cities', 'users'] as $table) {
+        foreach (['notifications', 'audit_events', 'reviews', 'idempotency_records', 'simulated_payments', 'booking_segments', 'trip_segments', 'trip_stops', 'bookings', 'trips', 'vehicles', 'meeting_points', 'cities', 'users'] as $table) {
             $this->db->executeStatement('DELETE FROM '.$table);
         }
         $now = $this->now();
@@ -87,6 +88,8 @@ final class BookingServiceTest extends KernelTestCase
     public function testCancellationReleasesOnlyItsAllocationAndRefundsOnce(): void
     {
         $booking = $this->bookings->book('passenger', 'trip-1', 1, 3, 1, 'cancel-booking-1');
+
+        self::assertSame($booking->totalMinorUnits, $this->bookings->cancellationPreview('passenger', $booking->bookingId)['refund_minor_units']);
 
         $cancelled = $this->bookings->cancel('passenger', $booking->bookingId);
         $repeated = $this->bookings->cancel('passenger', $booking->bookingId);

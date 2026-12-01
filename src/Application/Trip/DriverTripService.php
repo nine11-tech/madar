@@ -71,7 +71,15 @@ final class DriverTripService
                 throw DriverTripException::invalid('Les horaires des étapes doivent être croissants.');
             }
             $cityIds[$city['id']] = true;
-            $parsedStops[] = ['city_id' => $city['id'], 'arrival' => $arrival, 'departure' => $stopDeparture];
+            $meetingPointId = null;
+            if (($stop['meeting_point_id'] ?? '') !== '') {
+                $meetingPoint = $this->connection->fetchAssociative('SELECT id FROM meeting_points WHERE id = ? AND city_id = ?', [(string) $stop['meeting_point_id'], $city['id']]);
+                if ($meetingPoint === false) {
+                    throw DriverTripException::invalid('Point de rencontre inconnu pour cette ville.');
+                }
+                $meetingPointId = $meetingPoint['id'];
+            }
+            $parsedStops[] = ['city_id' => $city['id'], 'meeting_point_id' => $meetingPointId, 'arrival' => $arrival, 'departure' => $stopDeparture];
             $previousDeparture = $stopDeparture;
         }
         foreach ($segmentPrices as $price) {
@@ -99,6 +107,7 @@ final class DriverTripService
                     'id' => $stopId,
                     'trip_id' => $tripId,
                     'city_id' => $stop['city_id'],
+                    'meeting_point_id' => $stop['meeting_point_id'],
                     'position' => $position,
                     'arrival_at' => $stop['arrival']->format('Y-m-d H:i:s.u'),
                     'departure_at' => $stop['departure']->format('Y-m-d H:i:s.u'),
@@ -165,6 +174,49 @@ final class DriverTripService
 
             return ['trip_id' => $tripId, 'completed_bookings' => $completed];
         });
+    }
+
+    /** @return array{trip_id: string, segments: list<array<string, mixed>>, stops: list<array<string, mixed>>} */
+    public function manifest(string $driverId, string $tripId): array
+    {
+        $trip = $this->connection->fetchAssociative('SELECT id FROM trips WHERE id = ? AND driver_id = ?', [$tripId, $driverId]);
+        if ($trip === false) {
+            throw DriverTripException::invalid('Trajet introuvable ou non détenu.');
+        }
+
+        $segments = $this->connection->fetchAllAssociative(<<<'SQL'
+SELECT ts.sequence_no, ts.capacity,
+       COALESCE(SUM(CASE WHEN b.status IN ('confirmed', 'completed') THEN bs.quantity ELSE 0 END), 0) AS reserved_quantity
+FROM trip_segments ts
+LEFT JOIN booking_segments bs ON bs.segment_id = ts.id
+LEFT JOIN bookings b ON b.id = bs.booking_id
+WHERE ts.trip_id = ? GROUP BY ts.id, ts.sequence_no, ts.capacity ORDER BY ts.sequence_no
+SQL, [$tripId]);
+        foreach ($segments as &$segment) {
+            $segment['available_seats'] = (int) $segment['capacity'] - (int) $segment['reserved_quantity'];
+            $segment['reserved_quantity'] = (int) $segment['reserved_quantity'];
+            $segment['capacity'] = (int) $segment['capacity'];
+        }
+        unset($segment);
+
+        $stops = $this->connection->fetchAllAssociative(<<<'SQL'
+SELECT s.position, c.name,
+       COALESCE((SELECT SUM(b.quantity) FROM bookings b WHERE b.trip_id = s.trip_id AND b.origin_position = s.position AND b.status IN ('confirmed', 'completed')), 0) AS boarding_quantity,
+       COALESCE((SELECT SUM(b.quantity) FROM bookings b WHERE b.trip_id = s.trip_id AND b.destination_position = s.position AND b.status IN ('confirmed', 'completed')), 0) AS alighting_quantity,
+       (SELECT JSON_ARRAYAGG(JSON_OBJECT('booking_id', b.id, 'passenger', CONCAT(LEFT(u.display_name, 1), '.'), 'quantity', b.quantity))
+        FROM bookings b JOIN users u ON u.id = b.passenger_id
+        WHERE b.trip_id = s.trip_id AND b.origin_position = s.position AND b.status IN ('confirmed', 'completed')) AS boarding_manifest
+FROM trip_stops s JOIN cities c ON c.id = s.city_id
+WHERE s.trip_id = ? ORDER BY s.position
+SQL, [$tripId]);
+        foreach ($stops as &$stop) {
+            $stop['boarding_quantity'] = (int) $stop['boarding_quantity'];
+            $stop['alighting_quantity'] = (int) $stop['alighting_quantity'];
+            $stop['boarding_manifest'] = $stop['boarding_manifest'] === null ? [] : json_decode((string) $stop['boarding_manifest'], true, 512, JSON_THROW_ON_ERROR);
+        }
+        unset($stop);
+
+        return ['trip_id' => $tripId, 'segments' => $segments, 'stops' => $stops];
     }
 
     private function parseDate(string $value, string $message): DateTimeImmutable

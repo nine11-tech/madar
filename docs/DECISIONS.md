@@ -16,8 +16,8 @@
 
 ## Annulation implémentée
 
-Un passager peut annuler une réservation confirmée avant le départ. La réservation passe à `cancelled`, le paiement simulé passe à `refunded` et les lignes `booking_segment` sont conservées pour l’audit mais ne sont plus comptées dans la disponibilité. Une répétition de la même annulation est sans effet et renvoie le même montant remboursé. Un autre passager ne peut pas annuler la réservation.
+Un passager peut annuler une réservation confirmée avant le départ. La politique passager (`passenger_full_refund_before_departure`) est prévisualisable avant confirmation, puis la réservation passe à `cancelled`, le paiement simulé passe à `refunded` et les lignes `booking_segment` sont conservées pour l’audit mais ne sont plus comptées dans la disponibilité. Une répétition de la même annulation est sans effet et renvoie le même montant remboursé. Un autre passager ne peut pas annuler la réservation.
 
-Le conducteur peut annuler un trajet `scheduled` qu’il possède. L’opération verrouille le trajet, annule toutes les réservations confirmées et rembourse leurs paiements simulés dans la même transaction. Les réservations et allocations restent conservées pour l’audit.
+Le conducteur peut annuler un trajet `scheduled` qu’il possède. La politique conducteur (`driver_full_refund_on_trip_cancellation`) rembourse toutes les réservations confirmées. L’opération verrouille le trajet, annule toutes les réservations et rembourse leurs paiements simulés dans la même transaction. Les réservations et allocations restent conservées pour l’audit.
 
 Un trajet terminé fait passer ses réservations confirmées à `completed`. Ensuite, chaque participant peut publier un avis sur l’autre participant une seule fois. Le serveur vérifie la relation à partir des réservations et du conducteur du trajet ; le client ne peut pas déclarer lui-même son éligibilité.

@@ -50,4 +50,4 @@ h1 em, h2 em { color: #965717; }
 .footer, .empty-state { color: #52665d; }
 .timeline-stop small, #route-map-attribution { color: #52665d; }
 .panel-dark .eyebrow { color: #a7e9c3; }
-.profile-panel small, .driver-main .intro-copy, .driver-form .section-copy { color: #52665d; }
+.profile-panel small, .driver-main .intro-copy, .admin-main .intro-copy, .driver-form .section-copy { color: #52665d; }

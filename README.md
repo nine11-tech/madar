@@ -15,12 +15,12 @@ Projet EMC PFE Challenge 2026 — **Sujet 3 : Plateforme de covoiturage régiona
 | Réservation par segment | ✅ Vérifié | Capacité par segment, transactions, idempotence, concurrence et remboursements simulés |
 | Parcours conducteur | ✅ Vérifié | Véhicule, publication, étapes, tarifs par portion, manifeste et annulation |
 | Comptes et espace personnel | ✅ Vérifié | Authentification, profil, dashboard, notifications et avis après trajet |
-| Administration | 🟡 Partiel | Vue opérationnelle et modération des avis ; mutations/pagination complémentaires restantes |
+| Administration | ✅ Vérifié sur le périmètre démontré | `/admin`, annulation de trajet avec audit/remboursement/notifications, modération et vues opérationnelles ; pagination et couverture de production restent limitées |
 | Routage et géospatial | 🟡 Partiel | Adaptateurs Nominatim/OSRM, cache et fallback testés ; fournisseur de production à configurer |
 | UI responsive et 3D | ✅ Vérifié | Parcours revus dans Chromium ; Lighthouse mobile 100×4, LCP 1,4 s, CLS 0,002 et axe sans violation sur six écrans clés |
 | Déploiement production | 🟡 Préparé, non déployé | Compose production et garde-fous présents ; aucun déploiement externe réel effectué |
 
-Suite vérifiée : **25 tests / 132 assertions**. Le dernier CI vert connu est antérieur aux changements en attente : GitHub Actions `46743532861`, commit `263af01` (tests, conteneur et sécurité réussis).
+Suite locale vérifiée sur MySQL : **28 tests / 141 assertions**. Dernier CI vert : GitHub Actions `46753719962`, commit `0d0ed8a` (tests, sécurité et conteneur réussis). Un E2E sur clone frais a aussi vérifié les parcours principaux de réservation, annulation, avis et administration ; il ne couvre pas tous les chemins possibles.
 
 ## Démarrage local
 
@@ -51,8 +51,11 @@ Flux clés :
 - Un conducteur publie un véhicule puis un trajet composé d’étapes ; la capacité et le prix sont propagés aux portions.
 - Un passager recherche un trajet, choisit une portion et réserve dans une transaction verrouillée ; une place ne peut pas être vendue deux fois.
 - Une annulation libère uniquement les portions concernées et produit un remboursement simulé idempotent.
+- L’administration peut annuler un trajet avec audit, remboursement simulé et notifications aux personnes concernées ; le centre de notifications permet de tout consulter et de marquer les messages comme lus.
+- Une suggestion de tarif routier est calculée par tronçon OSRM à **0,35 DH/km, minimum 10 DH**, sur clic explicite du conducteur ; le tarif saisi reste le fallback si le fournisseur échoue.
 - Après le trajet, les participants autorisés peuvent déposer un avis ; l’administration peut modérer les avis.
 - Le détail peut demander explicitement un tracé OSRM ; la réponse est mise en cache et l’indisponibilité du fournisseur est signalée honnêtement.
+- Le catalogue de villes affiché sur l’accueil et la recherche est géré par Doctrine ORM ; `schema_filter` exclut les tables hors périmètre et `doctrine:schema:validate` passe localement.
 
 Voir [l’architecture détaillée](docs/ARCHITECTURE.md) et le [modèle de données](docs/MODELE.md).
 

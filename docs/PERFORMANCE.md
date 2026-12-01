@@ -4,7 +4,7 @@ Les réservations utilisent MySQL comme autorité et verrouillent la portée mé
 
 Mesures réellement exécutées dans l’environnement local Docker :
 
-- PHPUnit complet : 25 tests, 132 assertions dans le conteneur PHP 8.4 avec MySQL Compose déjà démarré.
+- PHPUnit local : 28 tests, 141 assertions dans le conteneur PHP 8.4 avec MySQL Compose déjà démarré. CI de référence verte : run `46752168759` sur `ea74382`; les changements geo/ORM ultérieurs restent à valider.
 - Build de l’image applicative : succès local et dans GitHub Actions.
 - Health live/ready : réponses HTTP 200 vérifiées localement.
 - Lint Twig : succès.
@@ -13,5 +13,6 @@ Mesures réellement exécutées dans l’environnement local Docker :
 - Smoke test HTTPS local et jetable avec FPM/Caddy : succès.
 - Sauvegarde et restauration locales : testées avec succès.
 - Démarrage de la démonstration : vérifié avec une seule commande.
+- Catalogue de villes Doctrine ORM : `doctrine:schema:validate` et statut des 6 migrations vérifiés localement.
 
-Ces résultats Lighthouse et CWV sont des mesures de laboratoire locales, pas une mesure de production : les CWV externes et les données de terrain restent non testés. Aucun résultat k6 ni plan de requêtes détaillé n’est déclaré ici ; le déploiement HTTPS externe doit également être validé séparément.
+Ces résultats Lighthouse et CWV sont des mesures de laboratoire locales, pas une mesure de production : les CWV externes et les données de terrain restent non testés. Aucun résultat k6 ni plan de requêtes détaillé n’est déclaré ici ; le déploiement HTTPS externe et les fournisseurs géospatiaux autorisés doivent également être validés séparément.

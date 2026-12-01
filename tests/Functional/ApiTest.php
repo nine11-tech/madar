@@ -143,4 +143,33 @@ final class ApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('ready', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['status']);
     }
+
+    public function testProfileAndAdminAuthorizationAreServerSide(): void
+    {
+        $this->client->request(Request::METHOD_GET, '/api/admin/overview');
+        self::assertResponseStatusCodeSame(401);
+
+        $this->client->request(Request::METHOD_POST, '/api/register', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'admin-check@test.local', 'display_name' => 'Admin Check', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+        $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'admin-check@test.local', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+        $this->client->request(Request::METHOD_GET, '/api/me');
+        self::assertResponseIsSuccessful();
+        self::assertSame('admin-check@test.local', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['email']);
+
+        $this->db->executeStatement('UPDATE users SET roles = ? WHERE email = ?', [json_encode(['ROLE_ADMIN'], JSON_THROW_ON_ERROR), 'admin-check@test.local']);
+        $this->client->request(Request::METHOD_POST, '/api/logout');
+        $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'admin-check@test.local', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+        $this->client->request(Request::METHOD_GET, '/api/admin/overview');
+        self::assertResponseIsSuccessful();
+        self::assertArrayHasKey('users', json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']);
+    }
+
+    public function testAuthenticatedDashboardRendersPersonalizedData(): void
+    {
+        $this->client->request(Request::METHOD_POST, '/api/register', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'dashboard@test.local', 'display_name' => 'Dashboard', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+        $this->client->request(Request::METHOD_POST, '/api/login', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['email' => 'dashboard@test.local', 'password' => 'a-strong-password-123'], JSON_THROW_ON_ERROR));
+        $this->client->request(Request::METHOD_GET, '/dashboard');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Votre espace', $this->client->getResponse()->getContent());
+        self::assertStringContainsString('dashboard@test.local', $this->client->getResponse()->getContent());
+    }
 }

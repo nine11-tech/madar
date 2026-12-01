@@ -30,9 +30,10 @@ Dernière mise à jour : 2026-12-01.
 - Health readiness MySQL et headers CSP, anti-frame, `nosniff`, referrer et permissions vérifiés par test fonctionnel.
 - Seed `app:demo:seed` vérifié deux fois avec succès et sans doublons ; il est refusé hors de `APP_ENV=demo`.
 - Garde de démarrage conteneur vérifiée : les secrets par défaut sont refusés en production, tandis que le profil Compose local reste lançable explicitement.
+- Espace personnel `/dashboard`, profil `/api/me` et vue opérationnelle `/api/admin/overview` ajoutés ; autorisation administrateur vérifiée par test négatif puis rôle serveur.
 
 ## P0 suivant
 
-1. Ajouter les parcours dashboard passager/conducteur et l’administration.
-2. Ajouter les notifications utiles et les manifestes conducteur.
+1. Enrichir le dashboard avec actions de réservation, manifestes par arrêt et notifications.
+2. Étendre l’administration à la modération et aux audits détaillés.
 3. Finaliser CI/CD, packaging production, scans et preuves de déploiement.

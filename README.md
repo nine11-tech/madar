@@ -26,6 +26,8 @@ Voir [INSTALL.md](INSTALL.md) pour les prérequis, migrations, données de démo
 - [Architecture](docs/ARCHITECTURE.md)
 - [Sécurité](docs/SECURITY.md)
 - [Installation](INSTALL.md)
+- [Déploiement](docs/DEPLOYMENT.md)
+- [Tests](docs/TESTING.md)
 
 ## Principes
 

@@ -32,6 +32,7 @@ Dernière mise à jour : 2026-12-01.
 - Seed `app:demo:seed` vérifié deux fois avec succès et sans doublons ; il est refusé hors de `APP_ENV=demo`.
 - Garde de démarrage conteneur vérifiée : les secrets par défaut sont refusés en production, tandis que le profil Compose local reste lançable explicitement.
 - Espace personnel `/dashboard`, profil `/api/me` et vue opérationnelle `/api/admin/overview` ajoutés ; autorisation administrateur vérifiée par test négatif puis rôle serveur.
+- CI de sécurité vérifiée sur le dernier run : Composer audit, Gitleaks et Trivy filesystem passent ; le build et le smoke test conteneur passent également.
 
 ## P0 suivant
 

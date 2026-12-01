@@ -12,6 +12,6 @@ Les réservations critiques ne font jamais confiance à un compteur client : les
 - headers CSP, HSTS à activer sur le proxy HTTPS de production, `X-Content-Type-Options`, `Referrer-Policy` ;
 - Composer/npm audit, secret scan et scan d’image CI.
 
-La suite fonctionnelle vérifie déjà les contrôles d’accès, les replays d’idempotence, la restriction de réservation au conducteur et les en-têtes principaux. Les scans de supply chain et le déploiement HTTPS restent des vérifications CI/environnement à compléter avant une mise en production.
+La suite fonctionnelle vérifie déjà les contrôles d’accès, les replays d’idempotence, la restriction de réservation au conducteur et les en-têtes principaux. Composer audit, Gitleaks et Trivy filesystem passent dans CI ; le déploiement HTTPS reste à vérifier dans une infrastructure réelle.
 
 Le conteneur refuse également les secrets de développement lorsque `APP_ENV=prod`, sauf si le profil local Compose active explicitement `MADAR_ALLOW_INSECURE_DEFAULTS=1`. Cette exception est limitée au fichier Compose local et doit être supprimée dans un déploiement réel.

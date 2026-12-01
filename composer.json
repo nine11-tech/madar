@@ -1,5 +1,6 @@
 {
   "name": "madar/madar",
+  "description": "MADAR regional Moroccan carpooling platform",
   "type": "project",
   "license": "proprietary",
   "require": {

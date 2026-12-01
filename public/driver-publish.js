@@ -4,6 +4,9 @@ if (driverForm) {
     const stopList = document.querySelector('#stop-list');
     const fareFields = document.querySelector('#fare-fields');
     const message = document.querySelector('#driver-message');
+    const previewButton = document.querySelector('#preview-route');
+    const previewStatus = document.querySelector('#route-preview-status');
+    const attribution = document.querySelector('#route-attribution');
     const submit = driverForm.querySelector('[type="submit"]');
     const vehicleChoice = driverForm.elements.vehicle_id;
     const newVehicleFields = document.querySelector('#new-vehicle-fields');
@@ -52,6 +55,51 @@ if (driverForm) {
         const cityCount = stopList.querySelector('[name="city_slug"]').options.length;
         document.querySelector('#add-stop').disabled = rows().length >= Math.min(10, cityCount);
     };
+    const formatDistance = (meters) => `${(Number(meters) / 1000).toLocaleString('fr-FR', {maximumFractionDigits: 1})} km`;
+    const formatDuration = (seconds) => {
+        const minutes = Math.max(0, Math.round(Number(seconds) / 60));
+        const hours = Math.floor(minutes / 60);
+        return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+    };
+    const previewRoute = async () => {
+        previewButton.disabled = true;
+        previewButton.setAttribute('aria-busy', 'true');
+        previewStatus.className = 'route-preview-status';
+        previewStatus.textContent = 'Calcul de la route…';
+        attribution.hidden = true;
+        try {
+            const stopRows = rows();
+            const citySlugs = stopRows.map((row) => row.querySelector('[name="city_slug"]').value);
+            const csrfResponse = await fetch('/api/csrf-token', {credentials: 'same-origin'});
+            if (!csrfResponse.ok) throw new Error('Votre session a expiré. Reconnectez-vous.');
+            const csrf = (await csrfResponse.json()).data.token;
+            const response = await fetch('/api/route/preview', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
+                body: JSON.stringify({city_slugs: citySlugs})
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || 'Impossible de calculer cette route pour le moment.');
+            const legs = Array.isArray(result.data?.legs) ? result.data.legs : (Array.isArray(result.legs) ? result.legs : []);
+            if (legs.length !== stopRows.length - 1) throw new Error('La route renvoyée est incomplète. Vous pouvez saisir les tarifs manuellement.');
+            const fareInputs = [...fareFields.querySelectorAll('input')];
+            legs.forEach((leg, index) => {
+                const fare = Number(leg.suggested_fare_minor_units);
+                if (Number.isFinite(fare) && fare >= 0) fareInputs[index].value = (fare / 100).toFixed(2);
+            });
+            const summary = legs.map((leg) => `${formatDistance(leg.distance_meters)} · ${formatDuration(leg.duration_seconds)}`).join('  |  ');
+            previewStatus.className = 'route-preview-status success';
+            previewStatus.textContent = `Suggestions appliquées : ${summary}`;
+            attribution.hidden = false;
+        } catch (error) {
+            previewStatus.className = 'route-preview-status error';
+            previewStatus.textContent = `${error.message} Les tarifs manuels restent disponibles.`;
+        } finally {
+            previewButton.disabled = false;
+            previewButton.removeAttribute('aria-busy');
+        }
+    };
     document.querySelector('#add-stop').addEventListener('click', () => {
         if (document.querySelector('#add-stop').disabled) return;
         stopList.append(document.querySelector('#stop-template').content.cloneNode(true));
@@ -72,6 +120,7 @@ if (driverForm) {
     });
     rows().forEach(loadPoints);
     syncFares();
+    previewButton.addEventListener('click', previewRoute);
     vehicleChoice.addEventListener('change', syncVehicleFields);
     syncVehicleFields();
 

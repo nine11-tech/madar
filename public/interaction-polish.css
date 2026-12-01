@@ -115,6 +115,29 @@ a.button[aria-disabled="true"] {
     box-shadow: none;
 }
 
+.route-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.route-preview-status,
+.route-attribution {
+    color: #6c7e73;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 12px 0 0;
+}
+
+.route-preview-status.success { color: #246a4d; }
+.route-preview-status.error { color: #9c4934; }
+.route-attribution a { color: inherit; }
+
+@media (max-width: 520px) {
+    .route-actions { align-items: stretch; flex-direction: column; }
+    .route-actions .button { width: 100%; }
+}
+
 /* Links and compact row actions */
 .nav-link:not(:focus-visible):hover,
 .text-link:not(:focus-visible):hover,

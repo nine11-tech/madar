@@ -18,7 +18,7 @@ final class RoutePlannerTest extends TestCase
             self::assertSame('GET', $method);
             self::assertStringContainsString('/route/v1/driving/-9.590000,30.420000;-8.000000,31.630000', $url);
 
-            return new MockResponse(json_encode(['code' => 'Ok', 'routes' => [['distance' => 240000, 'duration' => 10800, 'geometry' => ['coordinates' => [[-9.59, 30.42], [-8, 31.63]]]]]], JSON_THROW_ON_ERROR));
+            return new MockResponse(json_encode(['code' => 'Ok', 'routes' => [['distance' => 240000, 'duration' => 10800, 'geometry' => ['coordinates' => [[-9.59, 30.42], [-8, 31.63]]], 'legs' => [['distance' => 240000, 'duration' => 10800]]]]], JSON_THROW_ON_ERROR));
         });
         $planner = new RoutePlanner($http, new ArrayAdapter(), 'https://nominatim.test', 'https://router.test');
 
@@ -26,6 +26,31 @@ final class RoutePlannerTest extends TestCase
 
         self::assertSame(240000.0, $route['distance_meters']);
         self::assertCount(2, $route['geometry']);
+        self::assertSame([['distance_meters' => 240000.0, 'duration_seconds' => 10800.0, 'suggested_fare_minor_units' => 8400]], $route['legs']);
+    }
+
+    public function testRouteRejectsResponseWithWrongLegCount(): void
+    {
+        $http = new MockHttpClient(static fn (): MockResponse => new MockResponse(json_encode([
+            'code' => 'Ok',
+            'routes' => [['distance' => 1000, 'duration' => 60, 'geometry' => ['coordinates' => []], 'legs' => []]],
+        ], JSON_THROW_ON_ERROR)));
+        $planner = new RoutePlanner($http, new ArrayAdapter(), 'https://nominatim.test', 'https://router.test');
+
+        $this->expectExceptionMessage('Le service de cartographie est momentanément indisponible.');
+        $planner->route([['latitude' => 30.42, 'longitude' => -9.59], ['latitude' => 31.63, 'longitude' => -8.0]]);
+    }
+
+    public function testRouteRejectsInvalidLegValues(): void
+    {
+        $http = new MockHttpClient(static fn (): MockResponse => new MockResponse(json_encode([
+            'code' => 'Ok',
+            'routes' => [['distance' => 1000, 'duration' => 60, 'geometry' => ['coordinates' => []], 'legs' => [['distance' => -1, 'duration' => 60]]]],
+        ], JSON_THROW_ON_ERROR)));
+        $planner = new RoutePlanner($http, new ArrayAdapter(), 'https://nominatim.test', 'https://router.test');
+
+        $this->expectExceptionMessage('Le service de cartographie est momentanément indisponible.');
+        $planner->route([['latitude' => 30.42, 'longitude' => -9.59], ['latitude' => 31.63, 'longitude' => -8.0]]);
     }
 
     public function testGeocodeIsCachedAfterTheFirstExplicitLookup(): void

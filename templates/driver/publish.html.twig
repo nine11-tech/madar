@@ -7,7 +7,7 @@
         <div class="page-intro"><p class="eyebrow"><span class="eyebrow-dot"></span> Espace conducteur</p><h1>Donnez une forme<br><em>à votre route.</em></h1><p class="intro-copy">Choisissez vos étapes, vos horaires et le prix de chaque portion.</p></div>
         <form class="driver-form" id="driver-form">
             <section class="driver-section" aria-labelledby="vehicle-heading">
-                <div class="driver-section-heading"><span class="step-number">01</span><div><p class="eyebrow">La voiture</p><h2 id="vehicle-heading">Votre véhicule</h2></div></div>
+                <div class="driver-section-heading"><div><p class="eyebrow">La voiture</p><h2 id="vehicle-heading">Votre véhicule</h2></div></div>
                 <div class="driver-fields">
                     <label class="vehicle-choice">Utiliser un véhicule enregistré
                         <select name="vehicle_id" id="vehicle-id" aria-describedby="vehicle-help">
@@ -22,7 +22,7 @@
                 </div>
             </section>
             <section class="driver-section" aria-labelledby="stops-heading">
-                <div class="driver-section-heading"><span class="step-number">02</span><div><p class="eyebrow">Le parcours</p><h2 id="stops-heading">Les étapes</h2></div></div>
+                <div class="driver-section-heading"><div><p class="eyebrow">Le parcours</p><h2 id="stops-heading">Les étapes</h2></div></div>
                 <p class="section-copy">Ajoutez les villes dans l’ordre du voyage. Les horaires doivent avancer d’une étape à l’autre.</p>
                 <div class="stop-list" id="stop-list">
                     {% for initial in ['agadir', 'essaouira'] %}
@@ -35,10 +35,15 @@
                     </div>
                     {% endfor %}
                 </div>
-                <button class="button button-quiet" type="button" id="add-stop">+ Ajouter une étape</button>
+                <div class="route-actions">
+                    <button class="button button-quiet" type="button" id="add-stop">+ Ajouter une étape</button>
+                    <button class="button button-quiet" type="button" id="preview-route">Estimer avec la route</button>
+                </div>
+                <p class="route-preview-status" id="route-preview-status" role="status" aria-live="polite"></p>
+                <p class="route-attribution" id="route-attribution" hidden>Données cartographiques © contributeurs <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></p>
             </section>
             <section class="driver-section" aria-labelledby="price-heading">
-                <div class="driver-section-heading"><span class="step-number">03</span><div><p class="eyebrow">Le tarif</p><h2 id="price-heading">Prix par portion</h2></div></div>
+                <div class="driver-section-heading"><div><p class="eyebrow">Le tarif</p><h2 id="price-heading">Prix par portion</h2></div></div>
                 <div class="driver-fields" id="fare-fields"><label>Prix de la portion 1 (DH)<input name="price_1" type="number" value="35" min="0" max="10000" step="0.01" required></label></div>
                 <p class="section-copy">Le prix du trajet complet est la somme des portions. Le paiement reste simulé.</p>
                 <label class="trip-departure">Départ du trajet<input name="trip_departure_at" type="datetime-local" required></label>

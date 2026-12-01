@@ -41,4 +41,12 @@ final class RoutePlannerTest extends TestCase
         self::assertSame($planner->geocode('Agadir')['latitude'], $planner->geocode('agadir')['latitude']);
         self::assertSame(1, $calls);
     }
+
+    public function testInvalidCoordinatesAreRejectedBeforeAProviderCall(): void
+    {
+        $planner = new RoutePlanner(new MockHttpClient(), new ArrayAdapter(), 'https://nominatim.test', 'https://router.test');
+
+        $this->expectException(\App\Application\Geo\RouteException::class);
+        $planner->route([['latitude' => 91, 'longitude' => 0], ['latitude' => 30, 'longitude' => -9]]);
+    }
 }

@@ -4,8 +4,14 @@ Les réservations utilisent MySQL comme autorité et verrouillent la portée mé
 
 Mesures réellement exécutées dans l’environnement local Docker :
 
-- PHPUnit complet : 23 tests, 107 assertions dans le conteneur PHP 8.4 avec MySQL Compose déjà démarré.
+- PHPUnit complet : 25 tests, 132 assertions dans le conteneur PHP 8.4 avec MySQL Compose déjà démarré.
 - Build de l’image applicative : succès local et dans GitHub Actions.
 - Health live/ready : réponses HTTP 200 vérifiées localement.
+- Lint Twig : succès.
+- Lighthouse mobile dans Chromium 159 sur Moto G Power 2022 : 100 dans les quatre catégories, LCP 1,4 s, CLS 0,002 et TBT 0 ms.
+- Lighthouse desktop local headless dans Chromium 159 : performance, accessibilité, bonnes pratiques et SEO à 100, LCP 0,3 s, CLS 0,008 et TBT 0 ms. Rapports bruts conservés dans le dossier privé `madar-submission/` (`lighthouse-mobile.json` et `lighthouse-desktop.json`).
+- Smoke test HTTPS local et jetable avec FPM/Caddy : succès.
+- Sauvegarde et restauration locales : testées avec succès.
+- Démarrage de la démonstration : vérifié avec une seule commande.
 
-Lighthouse, k6, Core Web Vitals, plans de requêtes détaillés et test de restauration ne sont pas déclarés réalisés. Ils constituent les prochaines mesures à exécuter sur une machine de présentation dédiée, avec les fournisseurs géospatiaux mockés pendant la charge.
+Ces résultats Lighthouse et CWV sont des mesures de laboratoire locales, pas une mesure de production : les CWV externes et les données de terrain restent non testés. Aucun résultat k6 ni plan de requêtes détaillé n’est déclaré ici ; le déploiement HTTPS externe doit également être validé séparément.

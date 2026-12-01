@@ -7,25 +7,18 @@ Docker et Docker Compose v2. Le poste n’a pas besoin d’installer PHP, Compos
 ## Démarrage
 
 ```bash
-cp .env.example .env.local
 docker compose up -d --build
 ```
 
-L’application sera disponible sur `http://localhost:8080`. Le conteneur démarre l’application ; les migrations sont explicites afin d’éviter une course entre plusieurs réplicas.
+Une seule commande construit l’image puis démarre MySQL, attend qu’il soit sain, applique les migrations et charge les données de démonstration de façon déterministe avant de démarrer l’application. Les services de migration et de seed sont ponctuels et idempotents ; les relancer ne supprime pas le volume `madar_db`.
 
-Initialiser le schéma sur une base vide :
+L’application sera disponible sur `http://localhost:8080`. MySQL reste accessible uniquement sur le réseau Compose, sans port publié sur l’hôte.
 
-```bash
-docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction
-```
-
-Pour charger les données synthétiques reproductibles, démarrer un environnement explicitement nommé `demo` :
+En cas de besoin, les opérations ponctuelles peuvent aussi être lancées manuellement (elles sont déjà exécutées par la commande de démarrage) :
 
 ```bash
-docker compose run --rm \
-  -e APP_ENV=demo \
-  -e APP_SECRET=demo-only-secret \
-  app php bin/console app:demo:seed --env=demo
+docker compose run --rm migration
+docker compose run --rm demo-seed
 ```
 
 Les comptes sont `demo-driver@madar.local` et `demo-passenger@madar.local`. Le mot de passe `MadarDemo2026!` est réservé à la démonstration locale et ne doit pas être réutilisé ailleurs.
@@ -39,7 +32,7 @@ docker compose logs -f app
 
 Tests unitaires et intégration MySQL : suivre [docs/TESTING.md](docs/TESTING.md), qui crée une base `madar_test` séparée. Ne lancez pas la suite contre la base `madar` de démonstration.
 
-Le seed déterministe est limité à l’environnement `demo`, jamais exécuté automatiquement en production.
+Le seed déterministe est limité à l’environnement `demo` et n’est pas ajouté à `compose.production.yaml`.
 
 ## Routage
 

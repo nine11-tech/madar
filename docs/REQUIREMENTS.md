@@ -1,22 +1,26 @@
-# Matrice de traçabilité
+# Matrice de traçabilité du rubric
 
-| Exigence | Implémentation | Tests / preuve | État |
-|---|---|---|---|
-| Symfony 7.4 + PHP 8.2+ | `composer.json`, `Dockerfile` | Composer validation + CI hosted | Vérifié |
-| MySQL 8 + Doctrine | `composer.json`, `compose.yaml`, `migrations/` | migrations + intégration MySQL + CI | Vérifié |
-| Trajets multi-étapes | `DriverTripService`, `trip_stops`, `trip_segments` | API driver + tests fonctionnels | Vérifié |
-| Portions sans surréservation | `BookingService` verrouillage transactionnel | tests MySQL de portions/idempotence ; concurrence manuelle | Vérifié |
-| Annulation distincte | `BookingService`, `DriverTripService` | remboursement simulé et autorisation | Vérifié |
-| Avis après trajet | `ReviewService` | participants, trajet terminé, unicité | Vérifié |
-| Nominatim + OSRM | `RoutePlanner`, `RouteController` | contrats MockHttpClient + cache + fallback | Vérifié en mock |
-| Docker one-command | `Dockerfile`, `compose.yaml` | Compose local, health live/ready, CI image smoke | Vérifié |
-| Documentation | `docs/`, `INSTALL.md`, `README.md` | présence et cohérence revues | Vérifié pour le périmètre livré |
-| Espace passager/conducteur | `/dashboard`, `/api/me`, `/api/bookings`, `/api/driver/*`, assistant `/driver/publish` | publication, réservation, annulation, manifeste vérifiés en navigateur mobile ; avis participant vérifié par test | Partiel, avis conducteur et préférences profil UI restantes |
-| Administration sécurisée | `/api/admin/overview`, `/api/admin/audit-events`, `/api/admin/reviews`, `ROLE_ADMIN` et `/admin` | refus page/mutation pour utilisateur normal ; sept vues d’oversight vérifiées en navigateur | Partiel, mutations administratives et pagination restantes |
-| Sécurité supply chain | `composer audit`, Gitleaks, Trivy CI | dernier run hosted passé | Vérifié |
-| CSRF et limitation mutations | `ApiCsrfSubscriber`, `ApiRateLimitSubscriber` | test 419 sans token + CI | Vérifié |
-| Meeting points | `meeting_points`, optional `trip_stops.meeting_point_id`, city endpoint et assistant conducteur | migration, seed répété, sélection UI par ville, publication validation | Vérifié localement |
-| Notifications | `notifications`, `NotificationService`, `/api/notifications` | booking confirmation and list functional assertion | Partiel, UI de lecture complète restante |
-| Audit events | `audit_events`, `AuditEventLogger`, admin API/page | events written by mutations and admin visibility | Vérifié pour events métier |
-| Expérience visuelle adaptative | `templates/home`, `assets/route-scene.js`, `public/facelift.css`, formulaires web | Chromium 320 à 1920 px, scènes au défilement et fallback WebGL vérifiés localement | Vérifié localement ; audit Lighthouse à faire |
-| Tracé routier | `public/route-preview.js`, `/api/route/preview`, `RoutePlanner` | réponses OSRM réussie et indisponible interceptées dans Chromium ; contrat fournisseur mocké en test | Vérifié en mock ; fournisseur réel à valider |
+Cette matrice reprend les pondérations officielles communiquées pour l’évaluation. Elle décrit les éléments livrés, les preuves reproductibles et les limites connues ; elle ne constitue pas un score officiel et aucun score final n’est revendiqué.
+
+| Rubrique officielle | Poids | Implémentation / éléments couverts | Tests / preuve disponible | État et limites |
+|---|---:|---|---|---|
+| Git history | 15 | Historique de commits séparant modèle de réservation, sécurité, UI, back-office, avis conducteur et démarrage de démonstration (`git log --oneline`). | Historique local inspectable ; commits récents : `f857488`, `1574097`, `f81afe2`, `8629a81`. | Traçabilité présente. La qualité et l’interprétation de l’historique relèvent de l’évaluation officielle. |
+| Note | 10 | External private artifact `madar-submission/CONCEPT-NOTE-MADAR.pdf` (one-page concept note), `README.md` and documentation covering design, architecture, decisions, security and deployment. | Private PDF is outside the public repository; presence and coherence of the repository documents in `docs/`, `README.md` and `INSTALL.md`. | Delivered as project documentation; does not pre-judge the official mark. |
+| Model / decisions | 10 | Doctrine/MySQL, trajets multi-étapes (`trip_stops`, `trip_segments`), inventaire par portion, idempotence, remboursements simulés, avis, notifications et audit (`src/Domain`, `src/Application`, `migrations/`). | `tests/Unit/`, `tests/Integration/BookingServiceTest.php`, `tests/Functional/ApiTest.php` ; décisions dans `docs/MODELE.md` et `docs/DECISIONS.md`. | Vérifié sur le périmètre testé. Le paiement est simulé et les choix de production restent documentés comme limites. |
+| Tests | 10 | Suite PHPUnit couvrant domaine, intégration MySQL, HTTP/authentification/autorisation, dashboard, CSRF, notifications, avis et contrats géospatiaux mockés. | Dernier résultat documenté : 25 tests, 132 assertions (`docs/TESTING.md`). | Les tests automatisés ne contactent pas Nominatim/OSRM publics ; les conditions de production et les données de terrain ne sont pas couvertes. |
+| Level 1 — domain CRUD/admin | 15 | Modèle métier et CRUD principaux : utilisateurs/profil, véhicules, trajets/étapes, réservations, avis, notifications, audit et back-office borné par `ROLE_ADMIN` (`/admin`, `/api/admin/*`). | `tests/Functional/ApiTest.php`, tests d’intégration, services `DriverTripService`, `ReviewService`, `NotificationService`, `AuditEventLogger`, routes web/API. | Partiel : les flux cœur et l’oversight/modération sont présents et testés, mais le seed ne fournit aucun compte admin, la pagination et certaines mutations administratives restent limitées. |
+| Level 2 — transactional booking | 15 | Inventaire par portion, verrouillage transactionnel, idempotence, réservation multi-segments, annulation/remboursement simulé, manifeste et montées-descentes. | `SegmentInventory`, `BookingService`, `tests/Unit/`, `tests/Integration/BookingServiceTest.php`, `scripts/concurrency-final-seat.php` et validation avec connexions MySQL indépendantes documentée dans `docs/TESTING.md`. | Implémenté sur le périmètre testé. Le scénario Docker a été exécuté : 1 worker gagnant, 1 perdant et allocation finale dans la capacité ; il cible une base de test et jamais `madar`. |
+| Level 3 — product UI | 10 | Parcours responsive passager/conducteur : auth, recherche, publication, dashboard, occupation, avis conducteur, notifications visibles, profil et interactions de réservation/annulation. | Templates/controllers web, Chromium 320–1920 px, validations navigateur et tests HTTP. | Partiel : les écrans et flux principaux sont implémentés ; les notifications sont un aperçu des trois plus récentes et le centre de lecture complet reste limité. |
+| Level 4 — geospatial Nominatim/OSRM | 7 | `RoutePlanner`, géocodage/planification, `/api/route/preview`, attribution et aperçu de route dans `public/route-preview.js`, cache/fallback. | Contrats `MockHttpClient`, réponses fournisseur réussie/indisponible interceptées dans Chromium. | Partiel : les contrats, mocks et fallback sont vérifiés ; un fournisseur réel autorisé ou auto-hébergé reste à valider. |
+| Level 5 — Docker deployment | 8 | `Dockerfile`, `compose.yaml`, MySQL healthcheck, migrations et seed comme dépendances du service `app`, profils de déploiement documentés. | `docker compose up -d --build`, smoke image/health et documentation de déploiement. | Partiel : le démarrage local one-command est vérifié ; HTTPS, TLS/DNS, supervision, sauvegardes et performances de l’environnement cible restent à valider. |
+| AI bonus | jusqu’à 15 | Usage documenté dans `docs/AI-USAGE.md`, avec décisions et limites conservées dans le dépôt. | `docs/AI-USAGE.md` et artefacts du projet. | Éligibilité et montant du bonus sont à la discrétion de l’évaluation ; aucun bonus n’est comptabilisé ici. |
+
+## Spécificités obligatoires et état réel
+
+| Spécificité | Référence d’implémentation / preuve | État / limite |
+|---|---|---|
+| Revue conducteur | `ReviewService`, `ReviewController`, actions `Avis · …` dans `templates/dashboard/index.html.twig`, test `testOnlyParticipantsCanReviewOnceAfterCompletion`. | Implémentée : le conducteur peut revoir un passager après trajet terminé, avec contrôle de relation et unicité. |
+| Notifications | `NotificationService`, table `notifications`, `/api/notifications`, `templates/dashboard/_notifications.html.twig`. | Implémentées : confirmation/annulation et affichage dans le dashboard ; l’affichage est un aperçu des trois plus récentes, pas un centre de lecture paginé complet. |
+| Lighthouse mobile et desktop | `docs/PERFORMANCE.md`, `docs/TESTING.md`. | Mesurés localement dans Chromium 159 ; résultats de laboratoire, non promesse de production. |
+| Démarrage Docker en une commande | `compose.yaml` : `migration` et `demo-seed` sont des dépendances de `app`. | `docker compose up -d --build` démarre l’application, applique les migrations et prépare le seed ; les identifiants sont uniquement de démonstration locale. |
+| Fournisseur externe de routage | `RoutePlanner`, `/api/route/preview`, `public/route-preview.js`. | OSRM/Nominatim sont mockés dans les tests et l’UI conserve un fallback ; aucun fournisseur public n’est garanti pour une démonstration commerciale. |

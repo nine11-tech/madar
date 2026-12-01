@@ -18,4 +18,8 @@ docker run --rm --network madar_default \
   'php bin/console doctrine:migrations:migrate --no-interaction --env=test && php bin/console cache:clear --env=test --no-warmup && php vendor/bin/phpunit --testdox'
 ```
 
-Dernier résultat vérifié : 23 tests et 110 assertions. La concurrence a été exercée avec des connexions MySQL indépendantes pendant la validation de l’inventaire ; le résultat attendu est qu’une seule réservation obtienne le dernier siège. Les tests ne contactent pas Nominatim ou OSRM publics.
+Dernier résultat vérifié : 25 tests et 132 assertions. La concurrence a été exercée avec des connexions MySQL indépendantes pendant la validation de l’inventaire ; le résultat attendu est qu’une seule réservation obtienne le dernier siège. Les tests ne contactent pas Nominatim ou OSRM publics.
+
+La course à la dernière place est reproductible avec deux processus et connexions indépendants. Après la préparation de `madar_test`, lancer la commande Docker de [DEMO.md](DEMO.md#concurrence). Elle refuse la base de démonstration `madar` et vérifie les allocations finales en base. La CI exécute également ce script après PHPUnit.
+
+Vérifications complémentaires réalisées localement : lint Twig, audit Lighthouse mobile dans Chromium 159 sur Moto G Power 2022 (100 dans les quatre catégories, LCP 1,4 s, CLS 0,002, TBT 0 ms), smoke HTTPS jetable avec FPM/Caddy, sauvegarde/restauration et démarrage de la démonstration en une commande. Les CWV de production externe et les données de terrain ne sont pas testés.

@@ -49,6 +49,7 @@ jobs:
       - run: php bin/console doctrine:migrations:migrate --no-interaction
       - run: find src tests migrations -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: vendor/bin/phpunit --testdox
+      - run: php scripts/concurrency-final-seat.php
 
   container:
     runs-on: ubuntu-24.04

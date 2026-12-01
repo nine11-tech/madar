@@ -1,38 +1,77 @@
 # MADAR — مدار
 
-**La route en commun.** Une plateforme de covoiturage régional marocain, conçue autour de la réservation fiable de portions de trajets multi-étapes.
+**La route en commun.** MADAR est une plateforme de covoiturage régional marocain, conçue pour réserver de façon fiable des portions de trajets multi-étapes.
 
 Projet EMC PFE Challenge 2026 — **Sujet 3 : Plateforme de covoiturage régional**.
 
 ![Accueil MADAR sur desktop, parcours 3D entre villes](docs/screenshots/landing-desktop.png)
 
-## État actuel
+## État du projet
 
-Le socle Symfony 7.4, la réservation transactionnelle par segments, l’annulation/remboursement simulé, les avis participants, la publication conducteur, les meeting points, le routage configurable, les notifications, l’espace personnel, une vue opérationnelle administrateur et le packaging Compose sont implémentés. La page d’accueil propose un parcours 3D qui suit les villes au défilement. Le détail affiche un tracé routier sur demande ; le dashboard permet l’annulation avec aperçu, le manifeste et les avis passager après trajet. L’administration présente des vues bornées des principales entités et permet de modérer les avis. Les preuves courantes et les limites sont maintenues dans [docs/STATUS.md](docs/STATUS.md).
+| Niveau / capacité | État | Périmètre vérifié |
+| --- | --- | --- |
+| Socle applicatif | ✅ Vérifié | Symfony 7.4, PHP 8.2+, Doctrine, MySQL 8.4, monolithe modulaire |
+| Recherche et détail de trajet | ✅ Vérifié | Recherche publique, trajets multi-étapes, portions disponibles, détail et aperçu |
+| Réservation par segment | ✅ Vérifié | Capacité par segment, transactions, idempotence, concurrence et remboursements simulés |
+| Parcours conducteur | ✅ Vérifié | Véhicule, publication, étapes, tarifs par portion, manifeste et annulation |
+| Comptes et espace personnel | ✅ Vérifié | Authentification, profil, dashboard, notifications et avis après trajet |
+| Administration | 🟡 Partiel | Vue opérationnelle et modération des avis ; mutations/pagination complémentaires restantes |
+| Routage et géospatial | 🟡 Partiel | Adaptateurs Nominatim/OSRM, cache et fallback testés ; fournisseur de production à configurer |
+| UI responsive et 3D | ✅ Vérifié | Parcours revus dans Chromium ; Lighthouse mobile 100×4, LCP 1,4 s, CLS 0,002 et axe sans violation sur six écrans clés |
+| Déploiement production | 🟡 Préparé, non déployé | Compose production et garde-fous présents ; aucun déploiement externe réel effectué |
 
-## Lancer le projet
+Suite vérifiée : **25 tests / 132 assertions**. Le dernier CI vert connu est antérieur aux changements en attente : GitHub Actions `46743532861`, commit `263af01` (tests, conteneur et sécurité réussis).
+
+## Démarrage local
+
+Prérequis : Docker et Docker Compose v2.
 
 ```bash
 docker compose up -d --build
 ```
 
-Voir [INSTALL.md](INSTALL.md) pour les prérequis, migrations, données de démonstration et vérifications.
+Cette commande construit l’image, démarre MySQL, attend sa disponibilité, applique les migrations et charge les données de démonstration. L’application est disponible à [http://localhost:8080](http://localhost:8080).
 
-Le rendu 3D est construit avec Three.js et esbuild pendant `docker compose build`. Une illustration statique prend le relais si WebGL est indisponible ; les mouvements suivent la préférence système de réduction des animations. [Voir aussi l’écran de connexion](docs/screenshots/auth-desktop.png).
+Comptes de démonstration :
+
+- `demo-driver@madar.local`
+- `demo-passenger@madar.local`
+- Mot de passe : `MadarDemo2026!`
+
+Ces identifiants sont réservés à la démonstration locale. Voir [INSTALL.md](INSTALL.md) pour les vérifications, le routage et les opérations ponctuelles.
+
+## Architecture et flux principaux
+
+MADAR est un monolithe modulaire : les contrôleurs adaptent HTTP, les services d’application portent les cas d’usage, le domaine applique les règles métier et Doctrine persiste dans MySQL. Le cache Symfony évite les appels géospatiaux répétés ; Nominatim et OSRM sont encapsulés derrière des adaptateurs configurés.
+
+Flux clés :
+
+- Un conducteur publie un véhicule puis un trajet composé d’étapes ; la capacité et le prix sont propagés aux portions.
+- Un passager recherche un trajet, choisit une portion et réserve dans une transaction verrouillée ; une place ne peut pas être vendue deux fois.
+- Une annulation libère uniquement les portions concernées et produit un remboursement simulé idempotent.
+- Après le trajet, les participants autorisés peuvent déposer un avis ; l’administration peut modérer les avis.
+- Le détail peut demander explicitement un tracé OSRM ; la réponse est mise en cache et l’indisponibilité du fournisseur est signalée honnêtement.
+
+Voir [l’architecture détaillée](docs/ARCHITECTURE.md) et le [modèle de données](docs/MODELE.md).
 
 ## Documentation
 
-- [Modèle de données](docs/MODELE.md)
-- [Décisions métier](docs/DECISIONS.md)
-- [Matrice de traçabilité](docs/REQUIREMENTS.md)
-- [État vérifié](docs/STATUS.md)
-- [Analyse concurrentielle](docs/COMPETITIVE-ANALYSIS.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Sécurité](docs/SECURITY.md)
-- [Installation](INSTALL.md)
-- [Déploiement](docs/DEPLOYMENT.md)
-- [Tests](docs/TESTING.md)
+- [Installation et démonstration](INSTALL.md) · [Démo](docs/DEMO.md)
+- [État vérifié](docs/STATUS.md) · [Tests](docs/TESTING.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Décisions métier](docs/DECISIONS.md)
+- [Matrice des exigences](docs/REQUIREMENTS.md)
+- [Déploiement](docs/DEPLOYMENT.md) · [Runbook](docs/RUNBOOK.md)
+- [Sécurité](docs/SECURITY.md) · [Modèle de menace](docs/THREAT-MODEL.md)
+- [Analyse concurrentielle](docs/COMPETITIVE-ANALYSIS.md) · [Performance](docs/PERFORMANCE.md)
 
-## Principes
+## Limites connues
 
-Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine ORM/migrations, modular monolith, argent en centimes, capacité autoritative en base et transactions avec verrouillage déterministe.
+- Il n’existe **aucun déploiement externe réel** provisionné ou exploité par ce dépôt.
+- Un HTTPS local jetable avec PHP-FPM/Caddy ainsi qu’un test de sauvegarde/restauration ont été vérifiés ; le DNS, la supervision et le dimensionnement restent à valider dans l’infrastructure cible.
+- Le routage de production doit utiliser des fournisseurs approuvés ou auto-hébergés ; les endpoints publics de démonstration ne constituent pas une configuration de production.
+- Le seed et les secrets du profil Compose local sont destinés à la démonstration et ne doivent pas être exposés à Internet.
+- ARM64 n’est pas validé par le runner CI utilisé. Ces vérifications locales ne constituent pas un déploiement externe exploité.
+
+## Principes techniques
+
+Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine ORM/migrations, modular monolith, montants en centimes, capacité autoritative en base et transactions avec verrouillage déterministe.

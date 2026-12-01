@@ -5,7 +5,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends git unzip libic
     && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY composer.json composer.lock* ./
-RUN composer install --no-dev --prefer-dist --no-progress --no-interaction
+RUN composer install --no-dev --prefer-dist --no-progress --no-interaction --no-scripts
 COPY . .
+RUN composer dump-autoload --classmap-authoritative --no-dev \
+    && APP_ENV=prod php bin/console cache:clear --no-warmup
 EXPOSE 8000
 CMD ["php", "-S", "0.0.0.0:8000", "-t", "public"]

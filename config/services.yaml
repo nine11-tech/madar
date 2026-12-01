@@ -2,9 +2,6 @@ services:
   _defaults:
     autowire: true
     autoconfigure: true
-    bind:
-      string $appTimezone: '%env(APP_TIMEZONE)%'
-
-  App\\:
+  App\:
     resource: '../src/'
     exclude: '../src/{DependencyInjection,Entity,Kernel.php}'

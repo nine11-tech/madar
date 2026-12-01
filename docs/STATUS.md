@@ -10,15 +10,16 @@ Dernière mise à jour : 2026-12-01.
 - Dépôt applicatif isolé initialisé sous `madar/`.
 - Cible technique définie : Symfony 7.4, PHP 8.2+, MySQL 8.4, Doctrine.
 
-## Bloquants d’environnement actuels
+## Vérification d’environnement (2026-12-01)
 
-- PHP et Composer absents du poste.
-- Permission refusée sur `/var/run/docker.sock`.
-- Authentification GitHub `nine11-tech` expirée ; aucun push ne sera prétendu effectué.
+- Docker 29.4.3 et Compose v5.1.3 disponibles.
+- GitHub CLI authentifié comme `nine11-tech`.
+- Image PHP 8.4 construite avec installation Composer verrouillée.
+- Compose MySQL 8.4 démarré et `/health/live` vérifié en HTTP 200.
+- PHPUnit 11 exécuté dans PHP 8.4 : 4 tests, 7 assertions, succès.
 
 ## P0 suivant
 
-1. Installer le squelette Symfony via CI/Docker autorisé.
-2. Implémenter le modèle et les migrations.
-3. Implémenter le moteur de réservation transactionnel et ses tests MySQL.
-4. Livrer les parcours UI et l’environnement Compose.
+1. Implémenter le modèle persistant et les migrations MySQL.
+2. Implémenter le moteur de réservation transactionnel et ses tests MySQL.
+3. Livrer les parcours UI et l’environnement Compose.

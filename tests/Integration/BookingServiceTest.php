@@ -8,6 +8,7 @@ use App\Application\Booking\BookingException;
 use App\Application\Booking\CancellationPolicy;
 use App\Application\Booking\BookingService;
 use App\Application\Trip\DriverTripService;
+use App\Application\Trip\DriverAnalyticsService;
 use App\Application\Review\ReviewException;
 use App\Application\Review\ReviewService;
 use DateTimeImmutable;
@@ -69,6 +70,10 @@ final class BookingServiceTest extends KernelTestCase
         self::assertSame(3500, $second->totalMinorUnits);
         self::assertSame($first->bookingId, $retry->bookingId);
         self::assertSame(3, (int) $this->db->fetchOne('SELECT COUNT(*) FROM booking_segments'));
+        $analytics = (new DriverAnalyticsService($this->db))->forDriver('driver');
+        self::assertSame(2, $analytics['confirmed_bookings']);
+        self::assertSame(3, $analytics['seats_sold']);
+        self::assertSame(13500, $analytics['revenue_minor_units']);
     }
 
     public function testOverlappingFinalSeatIsRejectedAndDriverCannotBook(): void

@@ -12,9 +12,9 @@ docker compose run --rm -e APP_ENV=demo -e APP_SECRET=demo-only-secret app php b
 2. Réserver Agadir → Marrakech puis Essaouira → Casablanca.
 3. Visualiser les segments consommés et réutilisés.
 4. Lancer le scénario concurrent du dernier siège.
-5. Annuler une réservation et vérifier la libération exacte.
+5. Depuis `/dashboard`, ouvrir l’aperçu d’annulation passager et confirmer le remboursement simulé ; vérifier la libération exacte.
 6. Tenter un accès à une réservation tierce et montrer le refus.
-7. Appeler `POST /api/route/preview` avec `{"city_slugs":["agadir","marrakech","casablanca"]}` et afficher la distance, la géométrie et l’attribution OSM.
-8. Ouvrir `/dashboard` après connexion ; vérifier que `/api/admin/overview` refuse un compte normal.
+7. Dans le détail du trajet, cliquer « Voir la route réelle » pour charger distance, tracé et attribution OSM depuis le fournisseur configuré. L’aperçu schématique reste utilisable si le fournisseur ne répond pas.
+8. Ouvrir `/dashboard` comme conducteur pour montrer l’occupation par portion et les montées/descentes ; vérifier que `/api/admin/overview` refuse un compte normal.
 
 Le seed crée `demo-driver@madar.local` et `demo-passenger@madar.local` avec le mot de passe local `MadarDemo2026!`. Les appels au fournisseur de routage public ne sont pas utilisés par les tests automatisés ; ils doivent être remplacés par un endpoint autorisé ou auto-hébergé pour une démonstration commerciale.

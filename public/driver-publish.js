@@ -7,6 +7,22 @@ if (driverForm) {
     const submit = driverForm.querySelector('[type="submit"]');
     const toUtc = (value) => new Date(value).toISOString();
     const rows = () => [...stopList.querySelectorAll('.stop-row')];
+    const loadPoints = async (row) => {
+        const city = row.querySelector('[name="city_slug"]');
+        const select = row.querySelector('[name="meeting_point_id"]');
+        const slug = city.value;
+        select.replaceChildren(new Option('Chargement des points…', ''));
+        try {
+            const response = await fetch(`/api/cities/${encodeURIComponent(slug)}/meeting-points`);
+            if (!response.ok) throw new Error('Points indisponibles');
+            const points = (await response.json()).data;
+            if (city.value !== slug) return;
+            select.replaceChildren(new Option('Sans point de rencontre précis', ''));
+            points.forEach((point) => select.add(new Option(`${point.label} · ${point.address}`, point.id)));
+        } catch {
+            if (city.value === slug) select.replaceChildren(new Option('Point libre · liste indisponible', ''));
+        }
+    };
     const syncFares = () => {
         const needed = rows().length - 1;
         while (fareFields.children.length < needed) {
@@ -32,6 +48,7 @@ if (driverForm) {
         const city = rows().at(-1).querySelector('[name="city_slug"]');
         const next = [...city.options].find((option) => !used.has(option.value));
         if (next) city.value = next.value;
+        loadPoints(rows().at(-1));
         syncFares();
     });
     stopList.addEventListener('click', (event) => {
@@ -39,6 +56,10 @@ if (driverForm) {
         event.target.closest('.stop-row').remove();
         syncFares();
     });
+    stopList.addEventListener('change', (event) => {
+        if (event.target.matches('[name="city_slug"]')) loadPoints(event.target.closest('.stop-row'));
+    });
+    rows().forEach(loadPoints);
     syncFares();
 
     driverForm.addEventListener('submit', async (event) => {
@@ -69,7 +90,7 @@ if (driverForm) {
             if (!csrfResponse.ok) throw new Error('Votre session a expiré. Reconnectez-vous.');
             const csrf = (await csrfResponse.json()).data.token;
             const data = new FormData(driverForm);
-            const stops = stopRows.map((row, index) => ({city_slug: citySlugs[index], arrival_at: toUtc(row.querySelector('[name="arrival_at"]').value), departure_at: toUtc(row.querySelector('[name="departure_at"]').value)}));
+            const stops = stopRows.map((row, index) => ({city_slug: citySlugs[index], meeting_point_id: row.querySelector('[name="meeting_point_id"]').value, arrival_at: toUtc(row.querySelector('[name="arrival_at"]').value), departure_at: toUtc(row.querySelector('[name="departure_at"]').value)}));
             const vehicleResponse = await fetch('/api/vehicles', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({make: data.get('make'), model: data.get('model'), color: data.get('color'), seat_count: Number(data.get('seat_count'))})});
             const vehicle = await vehicleResponse.json();
             if (!vehicleResponse.ok) throw new Error(vehicle.error || 'Véhicule invalide.');

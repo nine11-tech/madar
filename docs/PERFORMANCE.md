@@ -4,7 +4,7 @@ Les réservations utilisent MySQL comme autorité et verrouillent la portée mé
 
 Mesures réellement exécutées dans l’environnement local Docker :
 
-- PHPUnit complet : 23 tests, 102 assertions dans le conteneur PHP 8.4 avec MySQL Compose déjà démarré.
+- PHPUnit complet : 23 tests, 105 assertions dans le conteneur PHP 8.4 avec MySQL Compose déjà démarré.
 - Build de l’image applicative : succès local et dans GitHub Actions.
 - Health live/ready : réponses HTTP 200 vérifiées localement.
 

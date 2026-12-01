@@ -14,15 +14,12 @@ final class DriverAnalyticsService
     public function forDriver(string $driverId): array
     {
         $summary = $this->connection->fetchAssociative(<<<'SQL'
-SELECT COUNT(DISTINCT t.id) AS trips,
-       COUNT(DISTINCT CASE WHEN b.status IN ('confirmed', 'completed') THEN b.id END) AS confirmed_bookings,
-       COALESCE(SUM(CASE WHEN b.status IN ('confirmed', 'completed') THEN bs.quantity ELSE 0 END), 0) AS seats_sold,
-       COALESCE(SUM(CASE WHEN b.status IN ('confirmed', 'completed') THEN b.total_minor_units ELSE 0 END), 0) AS revenue_minor_units
-FROM trips t
-LEFT JOIN bookings b ON b.trip_id = t.id
-LEFT JOIN booking_segments bs ON bs.booking_id = b.id
-WHERE t.driver_id = ?
-SQL, [$driverId]);
+SELECT
+  (SELECT COUNT(*) FROM trips WHERE driver_id = ?) AS trips,
+  (SELECT COUNT(*) FROM bookings b JOIN trips t ON t.id = b.trip_id WHERE t.driver_id = ? AND b.status IN ('confirmed', 'completed')) AS confirmed_bookings,
+  (SELECT COALESCE(SUM(bs.quantity), 0) FROM booking_segments bs JOIN bookings b ON b.id = bs.booking_id JOIN trips t ON t.id = b.trip_id WHERE t.driver_id = ? AND b.status IN ('confirmed', 'completed')) AS seats_sold,
+  (SELECT COALESCE(SUM(b.total_minor_units), 0) FROM bookings b JOIN trips t ON t.id = b.trip_id WHERE t.driver_id = ? AND b.status IN ('confirmed', 'completed')) AS revenue_minor_units
+SQL, [$driverId, $driverId, $driverId, $driverId]);
 
         $segments = $this->connection->fetchAllAssociative(<<<'SQL'
 SELECT t.id AS trip_id, ts.sequence_no, c1.name AS origin_name, c2.name AS destination_name,

@@ -8,7 +8,7 @@ Projet EMC PFE Challenge 2026 — **Sujet 3 : Plateforme de covoiturage régiona
 
 ## État actuel
 
-Le socle Symfony 7.4, la réservation transactionnelle par segments, l’annulation/remboursement simulé, les avis participants, la publication conducteur, les meeting points, le routage configurable, les notifications, l’espace personnel, une vue opérationnelle administrateur et le packaging Compose sont implémentés. La page d’accueil propose un parcours 3D qui suit les villes au défilement ; les formulaires de recherche, de connexion, de réservation et de publication sont utilisables sur mobile. Les preuves courantes sont maintenues dans [docs/STATUS.md](docs/STATUS.md) ; les actions dashboard avancées restent dans le backlog P0.
+Le socle Symfony 7.4, la réservation transactionnelle par segments, l’annulation/remboursement simulé, les avis participants, la publication conducteur, les meeting points, le routage configurable, les notifications, l’espace personnel, une vue opérationnelle administrateur et le packaging Compose sont implémentés. La page d’accueil propose un parcours 3D qui suit les villes au défilement. Le détail affiche un tracé routier sur demande ; le dashboard permet l’annulation avec aperçu, le manifeste et les avis passager après trajet. Les preuves courantes et les limites sont maintenues dans [docs/STATUS.md](docs/STATUS.md).
 
 ## Lancer le projet
 

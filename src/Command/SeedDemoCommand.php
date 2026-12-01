@@ -59,6 +59,11 @@ final class SeedDemoCommand extends Command
             foreach ($cities as [$id, $name, $slug, $latitude, $longitude]) {
                 $this->connection->executeStatement('INSERT INTO cities (id, name, slug, latitude, longitude) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), latitude = VALUES(latitude), longitude = VALUES(longitude)', [$id, $name, $slug, $latitude, $longitude]);
             }
+            foreach ($cities as $index => [, $name, $slug, $latitude, $longitude]) {
+                $pointId = sprintf('00000000-0000-4000-8000-0000000000%02d', 41 + $index);
+                $actualCityId = (string) $this->connection->fetchOne('SELECT id FROM cities WHERE slug = ?', [$slug]);
+                $this->connection->executeStatement('INSERT INTO meeting_points (id, city_id, label, address, latitude, longitude, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE address = VALUES(address)', [$pointId, $actualCityId, 'Centre-ville · démonstration', 'Point de rencontre de démonstration, '.$name, $latitude, $longitude, $now->format('Y-m-d H:i:s.u')]);
+            }
             $this->connection->executeStatement('INSERT INTO vehicles (id, owner_id, make, model, color, seat_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE owner_id = VALUES(owner_id)', [$ids['vehicle'], $ids['driver'], 'Dacia', 'Jogger', 'Vert forêt', 3, $now->format('Y-m-d H:i:s.u')]);
             $this->connection->executeStatement('INSERT INTO trips (id, driver_id, vehicle_id, status, departure_at, created_at) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE departure_at = VALUES(departure_at), status = VALUES(status)', [$ids['trip'], $ids['driver'], $ids['vehicle'], 'scheduled', $departure->format('Y-m-d H:i:s.u'), $now->format('Y-m-d H:i:s.u')]);
             $cityIds = [];
@@ -77,7 +82,7 @@ final class SeedDemoCommand extends Command
             }
         });
 
-        $existing = $this->connection->fetchOne('SELECT id FROM bookings WHERE trip_id = ? AND passenger_id = ? AND status = ?', [$ids['trip'], $ids['passenger'], 'confirmed']);
+        $existing = $this->connection->fetchOne('SELECT id FROM bookings WHERE trip_id = ? AND passenger_id = ? LIMIT 1', [$ids['trip'], $ids['passenger']]);
         if ($existing === false) {
             $receipt = $this->bookingService->book($ids['passenger'], $ids['trip'], 1, 3, 1, 'demo-seed-booking-2026');
             $io->writeln(sprintf('Réservation démonstration créée : %s (%d DH).', $receipt->bookingId, intdiv($receipt->totalMinorUnits, 100)));

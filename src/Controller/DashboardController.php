@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Application\Notification\NotificationService;
+use App\Application\Trip\DriverAnalyticsService;
 use App\Security\AuthenticatedUser;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -13,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class DashboardController extends AbstractController
 {
-    public function __construct(private readonly Connection $connection, private readonly NotificationService $notifications) {}
+    public function __construct(private readonly Connection $connection, private readonly NotificationService $notifications, private readonly DriverAnalyticsService $analytics) {}
 
     #[Route('/dashboard', name: 'dashboard', methods: ['GET'])]
     public function __invoke(): Response
@@ -25,15 +26,18 @@ final class DashboardController extends AbstractController
 
         return $this->render('dashboard/index.html.twig', [
             'email' => $user->getUserIdentifier(),
+            'analytics' => $this->analytics->forDriver($user->getId()),
             'bookings' => $this->connection->fetchAllAssociative(<<<'SQL'
-SELECT b.id, b.status, b.total_minor_units, t.departure_at, c1.name AS origin_name, c2.name AS destination_name
+SELECT b.id, b.status, b.total_minor_units, b.quantity, t.id AS trip_id, t.driver_id, t.departure_at,
+       EXISTS(SELECT 1 FROM reviews r WHERE r.trip_id = t.id AND r.author_id = b.passenger_id AND r.recipient_id = t.driver_id) AS has_review,
+       c1.name AS origin_name, c2.name AS destination_name
 FROM bookings b JOIN trips t ON t.id = b.trip_id
 JOIN trip_stops s1 ON s1.trip_id = t.id AND s1.position = b.origin_position
 JOIN trip_stops s2 ON s2.trip_id = t.id AND s2.position = b.destination_position
 JOIN cities c1 ON c1.id = s1.city_id JOIN cities c2 ON c2.id = s2.city_id
 WHERE b.passenger_id = ? ORDER BY t.departure_at DESC LIMIT 12
 SQL, [$user->getId()]),
-            'publishedTrips' => $this->connection->fetchAllAssociative('SELECT t.id, t.status, t.departure_at, COUNT(DISTINCT bs.booking_id) AS reservations FROM trips t LEFT JOIN trip_segments ts ON ts.trip_id = t.id LEFT JOIN booking_segments bs ON bs.segment_id = ts.id WHERE t.driver_id = ? GROUP BY t.id ORDER BY t.departure_at DESC LIMIT 8', [$user->getId()]),
+            'publishedTrips' => $this->connection->fetchAllAssociative("SELECT t.id, t.status, t.departure_at, COUNT(DISTINCT b.id) AS reservations FROM trips t LEFT JOIN bookings b ON b.trip_id = t.id AND b.status IN ('confirmed', 'completed') WHERE t.driver_id = ? GROUP BY t.id ORDER BY t.departure_at DESC LIMIT 8", [$user->getId()]),
             'notifications' => $this->notifications->list($user->getId()),
         ]);
     }

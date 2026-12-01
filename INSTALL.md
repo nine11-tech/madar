@@ -13,11 +13,26 @@ docker compose up -d --build
 
 L’application sera disponible sur `http://localhost:8080`. Les migrations et fixtures seront exécutées par la procédure documentée dès que le conteneur applicatif est branché.
 
+Initialiser le schéma sur une base vide :
+
+```bash
+docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction
+```
+
 ## Vérifications
 
 ```bash
 docker compose ps
 docker compose logs -f app
+```
+
+Tests unitaires et intégration MySQL :
+
+```bash
+docker run --rm --network madar_default \
+  -e APP_ENV=test -e APP_SECRET=test-secret \
+  -e DATABASE_URL='mysql://madar:madar@database:3306/madar?serverVersion=8.4&charset=utf8mb4' \
+  -v "$PWD":/app -w /app madar-app php vendor/bin/phpunit --testdox
 ```
 
 Les comptes de démonstration seront ajoutés uniquement dans l’environnement `demo`, jamais par défaut en production.

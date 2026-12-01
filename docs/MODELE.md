@@ -21,6 +21,10 @@ erDiagram
 
 Pour une réservation `[origin, destination)` la quantité demandée doit être disponible sur **tous** les segments sélectionnés. Le service verrouille les lignes `trip_segment` dans l’ordre croissant avant de relire les allocations actives, puis crée les `booking_segment` dans la même transaction.
 
+La migration concrète est `migrations/Version20261201140000.php`. Elle crée les tables `users`, `cities`, `trips`, `trip_stops`, `trip_segments`, `bookings`, `booking_segments`, `simulated_payments` et `idempotency_records`. Les allocations annulées restent dans l’historique ; elles ne sont simplement plus comptées dans la disponibilité.
+
+`App\Application\Booking\BookingService` verrouille d’abord le trajet, puis les lignes de segment dans l’ordre `sequence_no`. La capacité est relue sous verrou avant l’écriture de la réservation et de son paiement simulé. La clé d’idempotence est également verrouillée dans la transaction afin qu’une répétition renvoie la même réservation sans recréer de paiement.
+
 ## Indexation prévue
 
 - `trip(status, departure_at)` pour la recherche.

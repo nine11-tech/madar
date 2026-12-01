@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration;
+
+use App\Application\Booking\BookingException;
+use App\Application\Booking\BookingService;
+use DateTimeImmutable;
+use DateTimeZone;
+use Doctrine\DBAL\Connection;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+final class BookingServiceTest extends KernelTestCase
+{
+    private Connection $db;
+    private BookingService $bookings;
+
+    protected function setUp(): void
+    {
+        self::bootKernel(['environment' => 'test']);
+        $this->db = self::getContainer()->get('doctrine.dbal.default_connection');
+        $this->bookings = new BookingService($this->db);
+
+        foreach (['idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'cities', 'users'] as $table) {
+            $this->db->executeStatement('DELETE FROM '.$table);
+        }
+        $now = $this->now();
+        $future = (new DateTimeImmutable('+1 day', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        foreach ([['driver', 'driver@test.local'], ['passenger', 'passenger@test.local'], ['passenger-2', 'passenger2@test.local']] as $user) {
+            $this->db->insert('users', [
+                'id' => $user[0], 'email' => $user[1], 'display_name' => $user[0],
+                'password_hash' => 'test', 'roles' => '["ROLE_USER"]', 'created_at' => $now,
+            ]);
+        }
+        foreach ([['city-a', 'Agadir'], ['city-b', 'Essaouira'], ['city-c', 'Marrakech'], ['city-d', 'Casablanca']] as $city) {
+            $this->db->insert('cities', [
+                'id' => $city[0], 'name' => $city[1], 'slug' => strtolower($city[1]), 'latitude' => 30, 'longitude' => -9,
+            ]);
+        }
+        $this->db->insert('trips', [
+            'id' => 'trip-1', 'driver_id' => 'driver', 'status' => 'scheduled', 'departure_at' => $future, 'created_at' => $now,
+        ]);
+        foreach ([['stop-a', 'city-a', 0], ['stop-b', 'city-b', 1], ['stop-c', 'city-c', 2], ['stop-d', 'city-d', 3]] as $stop) {
+            $this->db->insert('trip_stops', [
+                'id' => $stop[0], 'trip_id' => 'trip-1', 'city_id' => $stop[1], 'position' => $stop[2],
+                'arrival_at' => $future, 'departure_at' => $future,
+            ]);
+        }
+        foreach ([['segment-a', 'stop-a', 'stop-b', 0, 3500], ['segment-b', 'stop-b', 'stop-c', 1, 4500], ['segment-c', 'stop-c', 'stop-d', 2, 5500]] as $segment) {
+            $this->db->insert('trip_segments', [
+                'id' => $segment[0], 'trip_id' => 'trip-1', 'origin_stop_id' => $segment[1], 'destination_stop_id' => $segment[2],
+                'sequence_no' => $segment[3], 'capacity' => 1, 'price_minor_units' => $segment[4],
+            ]);
+        }
+    }
+
+    public function testPortionsReuseCapacityAndRetriesAreIdempotent(): void
+    {
+        $first = $this->bookings->book('passenger', 'trip-1', 1, 3, 1, 'portion-booking-1');
+        $second = $this->bookings->book('passenger-2', 'trip-1', 0, 1, 1, 'portion-booking-2');
+        $retry = $this->bookings->book('passenger', 'trip-1', 1, 3, 1, 'portion-booking-1');
+
+        self::assertSame(10000, $first->totalMinorUnits);
+        self::assertSame(3500, $second->totalMinorUnits);
+        self::assertSame($first->bookingId, $retry->bookingId);
+        self::assertSame(3, (int) $this->db->fetchOne('SELECT COUNT(*) FROM booking_segments'));
+    }
+
+    public function testOverlappingFinalSeatIsRejectedAndDriverCannotBook(): void
+    {
+        $this->bookings->book('passenger', 'trip-1', 0, 2, 1, 'overlap-booking-1');
+
+        $this->expectException(BookingException::class);
+        $this->bookings->book('passenger-2', 'trip-1', 1, 3, 1, 'overlap-booking-2');
+    }
+
+    public function testDriverCannotBookOwnTrip(): void
+    {
+        $this->expectException(BookingException::class);
+        $this->bookings->book('driver', 'trip-1', 0, 1, 1, 'driver-booking-1');
+    }
+
+    private function now(): string
+    {
+        return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+    }
+}

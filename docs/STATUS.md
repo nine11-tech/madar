@@ -17,9 +17,12 @@ Dernière mise à jour : 2026-12-01.
 - Image PHP 8.4 construite avec installation Composer verrouillée.
 - Compose MySQL 8.4 démarré et `/health/live` vérifié en HTTP 200.
 - PHPUnit 11 exécuté dans PHP 8.4 : 4 tests, 7 assertions, succès.
+- Migration MySQL exécutée sur Compose : 9 tables métier créées.
+- Test d’intégration MySQL : 7 tests, 13 assertions, succès.
+- Test manuel de concurrence : deux réservations concurrentes de la dernière place, une seule acceptée.
 
 ## P0 suivant
 
-1. Implémenter le modèle persistant et les migrations MySQL.
-2. Implémenter le moteur de réservation transactionnel et ses tests MySQL.
+1. Ajouter le modèle utilisateur/authentification et les contrôleurs métier.
+2. Ajouter l’annulation transactionnelle et les règles de revue.
 3. Livrer les parcours UI et l’environnement Compose.

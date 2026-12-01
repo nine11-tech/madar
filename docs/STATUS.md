@@ -14,7 +14,7 @@ Dernière mise à jour : 2026-12-01.
 
 - Refonte visuelle : scène Three.js plein écran avec caméra liée au défilement entre Agadir, Essaouira, Marrakech et Casablanca ; fond continu, illustration SVG de secours si WebGL manque et préférence `prefers-reduced-motion` respectée. Connexion et inscription réunies dans un seul panneau à bascule. Recherche, détail et réservation, publication conducteur, dashboard et administration revus dans Chromium aux largeurs 320, 375, 390, 768, 1024, 1440 et 1920 px ; aucun débordement horizontal ni erreur console de page observés sur les écrans publics. La politique CSP autorise les scripts de page externes et les scripts inline existants par empreinte SHA-256 calculée sur la réponse.
 - Parcours navigateur mobile vérifié : connexion conducteur, publication d’un trajet, sélection d’une portion par un passager, aperçu à 35 DH et confirmation de réservation. L’interface de publication utilise le catalogue réel des villes et ajuste les tarifs selon le nombre d’étapes.
-- Suite PHPUnit exécutée contre une base MySQL `madar_test` isolée : 23 tests, 102 assertions, succès. `npm audit --omit=dev --audit-level=high` : aucune vulnérabilité signalée localement. La CI de cet incrément reste à confirmer après push.
+- Suite PHPUnit exécutée contre une base MySQL `madar_test` isolée : 23 tests, 102 assertions, succès. `npm audit --omit=dev --audit-level=high` : aucune vulnérabilité signalée localement. CI GitHub `46690075191` : jobs test, conteneur et sécurité réussis sur le commit `832c18f`.
 
 - Docker 29.4.3 et Compose v5.1.3 disponibles.
 - GitHub CLI authentifié comme `nine11-tech`.

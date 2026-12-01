@@ -58,6 +58,18 @@ final class DriverTripController extends AbstractController
         return new JsonResponse(['data' => $result]);
     }
 
+    #[Route('/api/driver/trips/{id}/complete', name: 'api_driver_trip_complete', methods: ['POST'])]
+    public function complete(string $id): JsonResponse
+    {
+        try {
+            $result = $this->trips->complete($this->user()->getId(), $id);
+        } catch (DriverTripException $exception) {
+            return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return new JsonResponse(['data' => $result]);
+    }
+
     private function user(): AuthenticatedUser
     {
         $user = $this->getUser();

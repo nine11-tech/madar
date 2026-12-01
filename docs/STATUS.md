@@ -24,9 +24,10 @@ Dernière mise à jour : 2026-12-01.
 - HTTP API vérifiée : inscription, connexion JSON/session, recherche publique et refus d’une réservation non authentifiée.
 - Publication conducteur vérifiée : véhicule détenu, trajet multi-étapes, capacité propagée aux segments et prix par portion.
 - Annulation conducteur vérifiée : toutes les réservations confirmées sont annulées et remboursées atomiquement.
+- Cycle terminé et avis vérifiés : clôture conducteur, participation réelle, auto-évaluation interdite et unicité de la relation.
 
 ## P0 suivant
 
-1. Ajouter les règles de revue et les notifications.
+1. Ajouter les notifications et les parcours dashboard.
 2. Ajouter la géolocalisation/routage avec dégradation contrôlée.
 3. Livrer les parcours UI et l’environnement Compose.

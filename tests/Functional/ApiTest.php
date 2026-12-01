@@ -20,7 +20,7 @@ final class ApiTest extends WebTestCase
     {
         $this->client = self::createClient();
         $this->db = self::getContainer()->get('doctrine.dbal.default_connection');
-        foreach (['idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'vehicles', 'cities', 'users'] as $table) {
+        foreach (['reviews', 'idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'vehicles', 'cities', 'users'] as $table) {
             $this->db->executeStatement('DELETE FROM '.$table);
         }
     }

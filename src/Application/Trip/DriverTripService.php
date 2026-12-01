@@ -145,6 +145,28 @@ final class DriverTripService
         });
     }
 
+    /** @return array{trip_id: string, completed_bookings: int} */
+    public function complete(string $driverId, string $tripId): array
+    {
+        return $this->connection->transactional(function () use ($driverId, $tripId): array {
+            $trip = $this->connection->fetchAssociative('SELECT id, driver_id, status, departure_at FROM trips WHERE id = ? FOR UPDATE', [$tripId]);
+            if ($trip === false || $trip['driver_id'] !== $driverId) {
+                throw DriverTripException::invalid('Trajet introuvable ou non détenu.');
+            }
+            if ($trip['status'] === 'completed') {
+                return ['trip_id' => $tripId, 'completed_bookings' => 0];
+            }
+            if ($trip['status'] !== 'scheduled' || new DateTimeImmutable((string) $trip['departure_at'], new DateTimeZone('UTC')) > new DateTimeImmutable('now', new DateTimeZone('UTC'))) {
+                throw DriverTripException::invalid('Le trajet ne peut pas encore être clôturé.');
+            }
+            $completed = (int) $this->connection->fetchOne("SELECT COUNT(*) FROM bookings WHERE trip_id = ? AND status = 'confirmed'", [$tripId]);
+            $this->connection->executeStatement("UPDATE bookings SET status = 'completed' WHERE trip_id = ? AND status = 'confirmed'", [$tripId]);
+            $this->connection->executeStatement("UPDATE trips SET status = 'completed' WHERE id = ?", [$tripId]);
+
+            return ['trip_id' => $tripId, 'completed_bookings' => $completed];
+        });
+    }
+
     private function parseDate(string $value, string $message): DateTimeImmutable
     {
         try {

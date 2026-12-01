@@ -7,6 +7,8 @@ namespace App\Tests\Integration;
 use App\Application\Booking\BookingException;
 use App\Application\Booking\BookingService;
 use App\Application\Trip\DriverTripService;
+use App\Application\Review\ReviewException;
+use App\Application\Review\ReviewService;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -23,7 +25,7 @@ final class BookingServiceTest extends KernelTestCase
         $this->db = self::getContainer()->get('doctrine.dbal.default_connection');
         $this->bookings = new BookingService($this->db);
 
-        foreach (['idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'vehicles', 'cities', 'users'] as $table) {
+        foreach (['reviews', 'idempotency_records', 'simulated_payments', 'booking_segments', 'bookings', 'trip_segments', 'trip_stops', 'trips', 'vehicles', 'cities', 'users'] as $table) {
             $this->db->executeStatement('DELETE FROM '.$table);
         }
         $now = $this->now();
@@ -116,6 +118,23 @@ final class BookingServiceTest extends KernelTestCase
         self::assertSame('cancelled', $this->db->fetchOne('SELECT status FROM trips WHERE id = ?', ['trip-1']));
         self::assertSame('refunded', $this->db->fetchOne('SELECT status FROM simulated_payments WHERE booking_id = ?', [$booking->bookingId]));
         self::assertSame(0, (new DriverTripService($this->db))->cancel('driver', 'trip-1')['cancelled_bookings']);
+    }
+
+    public function testOnlyParticipantsCanReviewOnceAfterCompletion(): void
+    {
+        $booking = $this->bookings->book('passenger', 'trip-1', 0, 2, 1, 'review-booking-1');
+        $this->db->executeStatement('UPDATE trips SET departure_at = ? WHERE id = ?', [(new DateTimeImmutable('-1 hour', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'), 'trip-1']);
+        (new DriverTripService($this->db))->complete('driver', 'trip-1');
+        $reviews = new ReviewService($this->db);
+
+        $passengerReview = $reviews->create('passenger', 'trip-1', 'driver', 5, 'Trajet ponctuel.');
+        $driverReview = $reviews->create('driver', 'trip-1', 'passenger', 4, 'Passager agréable.');
+
+        self::assertSame(5, $passengerReview['rating']);
+        self::assertSame(4, $driverReview['rating']);
+        self::assertSame(2, (int) $this->db->fetchOne('SELECT COUNT(*) FROM reviews WHERE trip_id = ?', ['trip-1']));
+        $this->expectException(ReviewException::class);
+        $reviews->create('passenger', 'trip-1', 'driver', 5, 'Deuxième avis.');
     }
 
     private function now(): string

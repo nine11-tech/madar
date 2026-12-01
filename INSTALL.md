@@ -55,4 +55,4 @@ Les fournisseurs sont configurables via `NOMINATIM_BASE_URL` et `OSRM_BASE_URL`.
 
 ## Limites connues
 
-Le déploiement HTTPS, les scans CI exécutés sur GitHub et les fixtures `demo` doivent encore être validés dans leur environnement cible.
+Le déploiement HTTPS réel et la revue visuelle des fixtures `demo` restent à valider dans leur environnement cible. Les scans CI GitHub (Composer audit, Gitleaks, Trivy), le build conteneur et le seed local ont été exécutés et documentés dans `docs/STATUS.md`.

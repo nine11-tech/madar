@@ -57,8 +57,11 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18080/health/live
-          curl --fail http://127.0.0.1:18080/health/ready
-          curl --fail 'http://127.0.0.1:18080/api/trips?origin=agadir&destination=marrakech'
+          if ! curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18080/health/ready; then
+            cat /tmp/madar-ci-http.log
+            exit 1
+          fi
+          curl --retry 10 --retry-all-errors --retry-delay 1 --fail 'http://127.0.0.1:18080/api/trips?origin=agadir&destination=marrakech'
       - run: find src tests migrations -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: vendor/bin/phpunit --testdox
       - run: php scripts/concurrency-final-seat.php

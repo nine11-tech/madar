@@ -20,7 +20,7 @@ Projet EMC PFE Challenge 2026 — **Sujet 3 : Plateforme de covoiturage régiona
 | UI responsive et 3D | ✅ Vérifié | Parcours revus dans Chromium ; Lighthouse mobile 100×4, LCP 1,4 s, CLS 0,002 et axe sans violation sur sept écrans clés |
 | Déploiement production | 🟡 Préparé, non déployé | Compose production et garde-fous présents ; aucun déploiement externe réel effectué |
 
-Suite locale vérifiée sur MySQL : **32 tests / 167 assertions**. CI de référence : [GitHub Actions `46960380964`](https://github.com/nine11-tech/madar/actions/runs/46960380964), commit `149ac54` (tests, sécurité et smoke HTTP réussis). La [dernière release](https://github.com/nine11-tech/madar/releases/latest) publie l’image et le SBOM ; son commit peut précéder la branche principale pendant la préparation de la release finale. Le profil de test Docker reproduit migrations, validation Doctrine, PHPUnit et concurrence depuis un clone sans dépendances hôtes.
+Suite locale vérifiée sur MySQL : **32 tests / 172 assertions**. CI de référence : [GitHub Actions `46960380964`](https://github.com/nine11-tech/madar/actions/runs/46960380964), commit `149ac54` (tests, sécurité et smoke HTTP réussis). La [dernière release](https://github.com/nine11-tech/madar/releases/latest) publie l’image et le SBOM ; son commit peut précéder la branche principale pendant la préparation de la release finale. Le profil de test Docker reproduit migrations, validation Doctrine, PHPUnit et concurrence depuis un clone sans dépendances hôtes.
 
 ## Démarrage local
 
@@ -58,7 +58,7 @@ Flux clés :
 - Le détail peut demander explicitement un tracé OSRM ; la réponse est mise en cache et l’indisponibilité du fournisseur est signalée honnêtement.
 - Le détail peut charger à la demande une carte Leaflet avec zoom, déplacement, étapes et géométrie OSRM ; si les tuiles ou le fournisseur échouent, le schéma SVG accessible reste affiché.
 - Le conducteur peut rechercher explicitement un lieu précis via Nominatim, sélectionner le résultat marocain et l’enregistrer comme point de rencontre du nouvel arrêt. Il n’y a pas d’autocomplétion publique.
-- Le catalogue de villes et la lecture des utilisateurs d’authentification utilisent Doctrine ORM (`CityRepository`, `UserRepository`). Les écritures transactionnelles de réservation restent DBAL pour le verrouillage explicite ; `schema_filter` protège les tables encore détenues par les migrations SQL.
+- Le catalogue de villes, la lecture d’identité et la création/lecture des véhicules utilisent Doctrine ORM (`CityRepository`, `UserRepository`, `VehicleRepository`). Les écritures transactionnelles de réservation restent DBAL pour le verrouillage explicite ; `schema_filter` protège les tables encore détenues par les migrations SQL.
 
 Voir [l’architecture détaillée](docs/ARCHITECTURE.md) et le [modèle de données](docs/MODELE.md).
 

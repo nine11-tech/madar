@@ -21,33 +21,6 @@ final class DriverTripService
         $this->notifications = $notifications ?? new NotificationService($connection);
     }
 
-    /** @return array{id: string, vehicle_id: string, segment_count: int} */
-    public function addVehicle(string $ownerId, string $make, string $model, string $color, int $seatCount): array
-    {
-        $make = trim($make);
-        $model = trim($model);
-        $color = trim($color);
-        if ($make === '' || mb_strlen($make) > 80 || $model === '' || mb_strlen($model) > 80 || $color === '' || mb_strlen($color) > 40) {
-            throw DriverTripException::invalid('Informations véhicule invalides.');
-        }
-        if ($seatCount < 1 || $seatCount > 8) {
-            throw DriverTripException::invalid('Le véhicule doit proposer entre 1 et 8 places.');
-        }
-
-        $id = IdGenerator::uuid();
-        $this->connection->insert('vehicles', [
-            'id' => $id,
-            'owner_id' => $ownerId,
-            'make' => $make,
-            'model' => $model,
-            'color' => $color,
-            'seat_count' => $seatCount,
-            'created_at' => $this->now(),
-        ]);
-
-        return ['id' => $id, 'vehicle_id' => $id, 'segment_count' => 0];
-    }
-
     /** @param list<array{city_slug: string, arrival_at: string, departure_at: string, meeting_point_id?: string, geocoded_location?: array{latitude: float, longitude: float, label: string}|null}> $stops */
     /** @param list<int> $segmentPrices */
     public function publish(string $driverId, string $vehicleId, string $departureAt, array $stops, array $segmentPrices): array

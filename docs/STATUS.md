@@ -2,7 +2,7 @@
 
 Dernière mise à jour : 2026-12-02. Dernier incrément P0 vérifié : `149ac54` ; CI [46960380964](https://github.com/nine11-tech/madar/actions/runs/46960380964) verte.
 
-Le durcissement final aligne l’aperçu routier, les suggestions tarifaires et le détail sur les points de rencontre sélectionnés ; il rend le seed ordinaire non destructif, et place paiement simulé, audit et notification de réservation dans la transaction. La suite isolée MySQL a passé 32 tests et 167 assertions, le schéma Doctrine et la course à la dernière place.
+Le durcissement final aligne l’aperçu routier, les suggestions tarifaires et le détail sur les points de rencontre sélectionnés ; il rend le seed ordinaire non destructif, et place paiement simulé, audit et notification de réservation dans la transaction. La suite isolée MySQL a passé 32 tests et 172 assertions, le schéma Doctrine et la course à la dernière place.
 
 Le durcissement du 2 décembre ajoute Leaflet lazy-loadé avec tuiles OpenStreetMap attribuées, géocodage Nominatim explicite dans la publication conducteur, persistance des coordonnées sélectionnées, cible Docker sans `.env` requis et filtrage ORM `cities`/`users` validé. La carte conserve le SVG comme repli.
 
@@ -18,7 +18,7 @@ Le durcissement du 2 décembre ajoute Leaflet lazy-loadé avec tuiles OpenStreet
 
 - Refonte visuelle : scène Three.js plein écran avec caméra liée au défilement entre Agadir, Essaouira, Marrakech et Casablanca ; fond continu, illustration SVG de secours si WebGL manque et préférence `prefers-reduced-motion` respectée. Connexion et inscription réunies dans un seul panneau à bascule. Recherche, détail et réservation, publication conducteur, dashboard et administration revus dans Chromium aux largeurs 320, 375, 390, 768, 1024, 1440 et 1920 px ; aucun débordement horizontal ni erreur console de page observés sur les écrans publics. La politique CSP autorise les scripts externes nécessaires et les scripts inline explicitement approuvés par empreinte SHA-256.
 - Parcours navigateur mobile vérifié : connexion conducteur, publication d’un trajet, sélection d’une portion par un passager, aperçu à 35 DH et confirmation de réservation. L’interface de publication utilise le catalogue réel des villes et ajuste les tarifs selon le nombre d’étapes.
-- Suite PHPUnit exécutée contre une base MySQL `madar_test` isolée : 32 tests, 167 assertions, succès. `npm audit --omit=dev --audit-level=high` : aucune vulnérabilité signalée lors du précédent contrôle local. CI verte vérifiée : run `46960380964` sur le commit `149ac54` (tests, sécurité et smoke HTTP réussis).
+- Suite PHPUnit exécutée contre une base MySQL `madar_test` isolée : 32 tests, 172 assertions, succès. `npm audit --omit=dev --audit-level=high` : aucune vulnérabilité signalée lors du précédent contrôle local. CI verte vérifiée : run `46960380964` sur le commit `149ac54` (tests, sécurité et smoke HTTP réussis).
 - Tableau de bord : prévisualisation et confirmation d’annulation passager, annulation conducteur, occupation par segment et par arrêt, et formulaire d’avis passager après trajet terminé ajoutés. Parcours d’annulation et manifeste vérifiés dans Chromium mobile. Le total de revenu conducteur est calculé une fois par réservation ; l’invariant a trois assertions MySQL supplémentaires.
 - Points de rencontre : le seed crée quatre points synthétiques identifiés comme démonstration, l’assistant conducteur charge les points du catalogue par ville et peut les affecter aux étapes ; deux exécutions successives du seed vérifiées. Un premier défaut de clé étrangère lié à des villes préexistantes a été corrigé en résolvant les villes par slug.
 - Détail du trajet : aperçu schématique immédiat, tracé routier OSRM sur demande explicite, distance/durée et attribution ; réponses réussie et indisponible vérifiées en navigateur avec interception déterministe, sans trafic de test vers le service public. La suggestion de tarif conducteur applique 0,35 DH/km par tronçon, avec minimum 10 DH et fallback sur clic explicite.
@@ -29,7 +29,7 @@ Le durcissement du 2 décembre ajoute Leaflet lazy-loadé avec tuiles OpenStreet
 - GitHub CLI authentifié comme `nine11-tech`.
 - Image PHP 8.4 construite avec installation Composer verrouillée.
 - Compose MySQL 8.4 démarré et `/health/live` vérifié en HTTP 200.
-- PHPUnit 11 exécuté dans PHP 8.4 : 32 tests, 167 assertions, succès.
+- PHPUnit 11 exécuté dans PHP 8.4 : 32 tests, 172 assertions, succès.
 - Migrations MySQL exécutées sur Compose : statut des migrations `6`, avec catalogue `City` géré par Doctrine ORM ; `schema_filter` et `doctrine:schema:validate` passent localement.
 - Démonstration reproductible de concurrence : deux processus PHP et connexions MySQL indépendants, une seule réservation de la dernière place acceptée ; le script est `scripts/concurrency-final-seat.php`.
 - Annulation passager vérifiée : libération de la portion, remboursement simulé, répétition sans double effet et refus d’un autre passager.

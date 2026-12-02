@@ -3,9 +3,9 @@ doctrine:
     url: '%env(resolve:DATABASE_URL)%'
     use_savepoints: true
     # The rest of the schema is owned by DBAL migrations/raw SQL.
-    # ORM owns read-side mappings for the catalogue and identity. Transactional
+    # ORM owns catalogue and identity reads plus vehicle persistence. Transactional
     # booking tables remain migration/DBAL owned and are intentionally excluded.
-    schema_filter: '~^(cities|users|doctrine_migration_versions)$~'
+    schema_filter: '~^(cities|users|vehicles|doctrine_migration_versions)$~'
   orm:
     auto_generate_proxy_classes: true
     enable_lazy_ghost_objects: true

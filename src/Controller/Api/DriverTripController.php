@@ -8,6 +8,7 @@ use App\Application\Audit\AuditEventLogger;
 use App\Application\Trip\DriverTripException;
 use App\Application\Trip\DriverAnalyticsService;
 use App\Application\Trip\DriverTripService;
+use App\Application\Trip\VehicleService;
 use App\Security\AuthenticatedUser;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -16,14 +17,17 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class DriverTripController extends AbstractController
 {
-    public function __construct(private readonly DriverTripService $trips, private readonly DriverAnalyticsService $analytics, private readonly AuditEventLogger $audit) {}
+    public function __construct(private readonly DriverTripService $trips, private readonly DriverAnalyticsService $analytics, private readonly AuditEventLogger $audit, private readonly VehicleService $vehicles) {}
 
     #[Route('/api/vehicles', name: 'api_vehicle_create', methods: ['POST'])]
     public function vehicle(Request $request): JsonResponse
     {
         try {
             $payload = $request->toArray();
-            $vehicle = $this->trips->addVehicle($this->user()->getId(), (string) ($payload['make'] ?? ''), (string) ($payload['model'] ?? ''), (string) ($payload['color'] ?? ''), (int) ($payload['seat_count'] ?? 0));
+            if (!is_string($payload['make'] ?? null) || !is_string($payload['model'] ?? null) || !is_string($payload['color'] ?? null) || !is_int($payload['seat_count'] ?? null)) {
+                throw DriverTripException::invalid('Informations véhicule invalides.');
+            }
+            $vehicle = $this->vehicles->create($this->user()->getId(), $payload['make'], $payload['model'], $payload['color'], $payload['seat_count']);
         } catch (DriverTripException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
         } catch (\JsonException) {

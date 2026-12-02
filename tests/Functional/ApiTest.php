@@ -7,6 +7,7 @@ namespace App\Tests\Functional;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
+use App\Repository\VehicleRepository;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\BrowserKit\AbstractBrowser;
@@ -120,6 +121,13 @@ final class ApiTest extends WebTestCase
         $this->client->request(Request::METHOD_POST, '/api/vehicles', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['make' => 'Dacia', 'model' => 'Logan', 'color' => 'Vert forêt', 'seat_count' => 3], JSON_THROW_ON_ERROR));
         self::assertSame(201, $this->client->getResponse()->getStatusCode(), $this->client->getResponse()->getContent());
         $vehicleId = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR)['data']['vehicle_id'];
+        $vehicles = self::getContainer()->get(VehicleRepository::class);
+        self::assertCount(1, $vehicles->findForOwner((string) $this->db->fetchOne('SELECT id FROM users WHERE email = ?', ['driver-new@test.local'])));
+        self::assertSame($vehicleId, $vehicles->find($vehicleId)?->getId());
+        self::assertSame('Dacia', $vehicles->find($vehicleId)?->getMake());
+        $this->client->request(Request::METHOD_POST, '/api/vehicles', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['make' => 'Dacia', 'model' => 'Logan', 'color' => 'Vert', 'seat_count' => ['3']], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $vehicles->findForOwner((string) $this->db->fetchOne('SELECT id FROM users WHERE email = ?', ['driver-new@test.local'])));
         $times = [$future->format(DATE_ATOM), $future->modify('+2 hours')->format(DATE_ATOM), $future->modify('+4 hours')->format(DATE_ATOM)];
 
         $this->client->request(Request::METHOD_POST, '/api/driver/trips', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['vehicle_id' => $vehicleId, 'departure_at' => $times[0], 'stops' => [['city_slug' => 'agadir', 'arrival_at' => $times[0], 'departure_at' => $times[0]], ['city_slug' => 'essaouira', 'arrival_at' => $times[1], 'departure_at' => $times[1]], ['city_slug' => 'marrakech', 'arrival_at' => $times[2], 'departure_at' => $times[2]]], 'segment_prices' => [3500, 4500]], JSON_THROW_ON_ERROR));

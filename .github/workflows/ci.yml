@@ -80,8 +80,9 @@ jobs:
             -e OSRM_BASE_URL=https://osrm.invalid \
             madar:ci-${{ github.sha }} php -S 0.0.0.0:8000 -t public
           trap 'docker rm -f madar-ci-smoke' EXIT
-          curl --retry 10 --retry-delay 1 --fail http://127.0.0.1:18080/health/live
-          curl --retry 10 --retry-delay 1 --fail http://127.0.0.1:18080/ >/dev/null
+          sleep 2
+          curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18080/health/live
+          curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18080/ >/dev/null
 
   security:
     runs-on: ubuntu-24.04

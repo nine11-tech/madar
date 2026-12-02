@@ -1,6 +1,8 @@
 # MADAR — état vérifié
 
-Dernière mise à jour : 2026-12-02. Dernier incrément P0 vérifié : `149ac54` ; CI [46960380964](https://github.com/nine11-tech/madar/actions/runs/46960380964) verte.
+Dernière mise à jour : 2026-12-02. Dernier incrément P0 vérifié : `91eb908` ; CI [46964005758](https://github.com/nine11-tech/madar/actions/runs/46964005758) verte.
+
+La carte Leaflet a été vérifiée dans Chromium avec une réponse OSRM déterministe et des tuiles OSM : tracé et marqueurs alignés, aucune erreur JavaScript, aucun débordement horizontal. Le défaut visuel trouvé venait d'une règle CSS du schéma SVG appliquée aussi au SVG interne de Leaflet ; la règle cible désormais uniquement le schéma de repli. L'assistant conducteur a été testé à 1440 et 390 px dans un clone isolé, avec véhicule, ville et point de rencontre sélectionnés et publication réelle d'un trajet. L'image de l'interface et les captures correspondantes sont conservées dans `docs/screenshots/`.
 
 Le durcissement final aligne l’aperçu routier, les suggestions tarifaires et le détail sur les points de rencontre sélectionnés ; il rend le seed ordinaire non destructif, et place paiement simulé, audit et notification de réservation dans la transaction. La suite isolée MySQL a passé 32 tests et 176 assertions, le schéma Doctrine et la course à la dernière place.
 

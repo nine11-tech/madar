@@ -14,13 +14,24 @@ if (container && button) {
     })).filter((stop) => Number.isFinite(stop.latitude) && Number.isFinite(stop.longitude));
     let map;
 
+    const showFallback = (reason) => {
+        container.hidden = true;
+        document.querySelector('#road-route-svg')?.removeAttribute('hidden');
+        if (map) { map.remove(); map = undefined; }
+        message.textContent = `${reason} Le schéma reste disponible.`;
+        button.disabled = false;
+        button.textContent = 'Réessayer la carte ↗';
+    };
+
     const renderMap = (geometry) => {
         if (!map) {
             map = L.map(container, {scrollWheelZoom: false, zoomControl: true});
-            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
-                attribution: '&copy; contributeurs OpenStreetMap',
-            }).addTo(map);
+                attribution: '<a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a>',
+            });
+            tiles.on('tileerror', () => showFallback('Les tuiles de la carte sont indisponibles.'));
+            tiles.addTo(map);
         }
         const line = geometry.map(([longitude, latitude]) => [latitude, longitude]);
         const route = L.polyline(line, {color: '#1c7c5d', weight: 5, opacity: 0.9}).addTo(map);
@@ -50,15 +61,14 @@ if (container && button) {
             });
             const payload = await response.json();
             if (!response.ok || !Array.isArray(payload.data?.geometry)) throw new Error(payload.error || 'Tracé routier indisponible.');
+            container.hidden = false;
             renderMap(payload.data.geometry);
             document.querySelector('#road-route-svg')?.setAttribute('hidden', 'hidden');
-            container.hidden = false;
             message.textContent = 'Route routière interactive. Vous pouvez zoomer et déplacer la carte.';
             attribution.textContent = payload.attribution || 'Données routières © contributeurs OpenStreetMap ; calcul OSRM.';
             button.textContent = 'Route affichée';
         } catch (error) {
-            message.textContent = `${error.message || 'Le fournisseur est indisponible.'} Le schéma reste disponible.`;
-            button.disabled = false;
+            showFallback(error.message || 'Le fournisseur est indisponible.');
         }
     });
 }

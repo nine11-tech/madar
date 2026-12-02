@@ -21,12 +21,12 @@ Le compte administrateur est semé uniquement en `APP_ENV=demo`. `/admin` est do
 ## Parcours et routes réelles
 
 1. Ouvrir `/auth`, se connecter avec un compte seed, puis `/dashboard`.
-2. Ouvrir `/driver/publish` avec le compte conducteur et publier un trajet multi-étapes (Agadir → Essaouira → Marrakech → Casablanca), avec points de rencontre et prix par portion.
+2. Ouvrir `/driver/publish` avec le compte conducteur. Choisir le véhicule, les villes Agadir → Essaouira → Marrakech → Casablanca et un point de rencontre par arrêt. Le bouton « Localiser » déclenche une recherche Nominatim explicite ; si le fournisseur est indisponible, choisir un point du catalogue. Indiquer l'heure prévue à chaque arrêt, demander la suggestion tarifaire OSRM, puis publier le trajet.
 3. Avec le compte passager, ouvrir `/search`, consulter `/trips/{id}`, réserver une portion puis vérifier la réservation dans `/dashboard`.
 4. Depuis le dashboard conducteur, ouvrir l’occupation/manifeste et la revue conducteur disponible après trajet terminé. Depuis le dashboard passager, consulter la liste des notifications et marquer un message comme lu.
 5. Depuis le dashboard passager, déclencher l’aperçu d’annulation puis confirmer l’annulation ; vérifier le remboursement simulé et la libération des portions.
 6. Vérifier l’isolation en tentant d’accéder à la réservation d’un autre utilisateur : l’API doit refuser l’accès.
-7. Sur `/trips/{id}`, cliquer « Voir la route réelle ». La route, la distance et l’attribution dépendent du fournisseur configuré ; si OSRM/Nominatim est indisponible, le fallback schématique reste utilisable. Les tests utilisent un client HTTP mocké et ne garantissent pas l’accès à un fournisseur public.
+7. Sur `/trips/{id}`, cliquer « Voir la route réelle ». La carte Leaflet permet zoom et déplacement ; le tracé OSRM et les marqueurs reprennent les points persistés. La route, la distance et l’attribution dépendent du fournisseur configuré ; si OSRM ou les tuiles sont indisponibles, le schéma SVG reste utilisable. Les tests utilisent un client HTTP mocké et ne garantissent pas l’accès à un fournisseur public. La capture de `docs/screenshots/map-simulated-route.png` utilise explicitement une réponse OSRM simulée.
 8. Ouvrir `/admin` avec `demo-admin@madar.local`, puis montrer les sept vues bornées, l’annulation d’un trajet avec audit/remboursement simulé/notifications et la modération d’un avis avec confirmation. Avec un compte normal, l’accès doit être refusé.
 9. Sur l’assistant conducteur, cliquer explicitement pour suggérer le tarif routier. La règle est de 0,35 DH/km par tronçon OSRM, minimum 10 DH ; simuler le succès puis l’échec fournisseur pour vérifier le fallback.
 

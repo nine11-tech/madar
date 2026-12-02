@@ -27,20 +27,46 @@ Les [comptes de démonstration et instructions complètes](INSTALL.md) sont four
 
 ## L’interface
 
-| Recherche | Publication conducteur |
+Du choix du trajet à sa publication, les écrans suivent le même parcours et la même identité visuelle. Les captures présentent des données de démonstration.
+
+### Côté passager
+
+Se connecter, rechercher un départ, puis consulter les étapes, les prix et les places disponibles sur chaque portion.
+
+| Connexion et inscription | Recherche de trajets |
 | --- | --- |
-| ![Résultats de recherche](docs/screenshots/search-desktop.png) | ![Publication d’un trajet avec étapes](docs/screenshots/driver-publish-desktop.png) |
+| [![Connexion et inscription](docs/screenshots/auth-desktop.png)](docs/screenshots/auth-desktop.png) | [![Résultats de recherche](docs/screenshots/search-desktop.png)](docs/screenshots/search-desktop.png) |
 
-<details>
-<summary>Voir la carte et le parcours mobile</summary>
-
-![Carte Leaflet du trajet](docs/screenshots/map-simulated-route.png)
+| Détail du trajet et disponibilité par segment | Carte du parcours |
+| --- | --- |
+| [![Étapes, conducteur et prix des portions](docs/screenshots/trip-desktop.png)](docs/screenshots/trip-desktop.png) | [![Carte Leaflet et points de rencontre](docs/screenshots/map-simulated-route.png)](docs/screenshots/map-simulated-route.png) |
 
 La capture de la carte utilise une réponse OSRM simulée, explicitement signalée, et des tuiles OpenStreetMap attribuées.
 
-<img src="docs/screenshots/trip-mobile.png" alt="Détail d’un trajet sur mobile" width="280">
+### Côté conducteur
 
-</details>
+Choisir son véhicule, définir ses arrêts et retrouver ses trajets et réservations dans l’espace personnel.
+
+| Publication d’un trajet | Tableau de bord |
+| --- | --- |
+| [![Assistant conducteur et sélection du véhicule](docs/screenshots/driver-publish-overview.png)](docs/screenshots/driver-publish-desktop.png) | [![Tableau de bord avec trajets et activité](docs/screenshots/dashboard-desktop.png)](docs/screenshots/dashboard-desktop.png) |
+
+[Voir le formulaire complet : départ, étapes, arrivée et tarifs par portion](docs/screenshots/driver-publish-desktop.png).
+
+### Sur mobile
+
+Consulter un trajet ou en publier un depuis son téléphone.
+
+<table>
+  <tr>
+    <th>Détail du trajet</th>
+    <th>Publication conducteur</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="docs/screenshots/trip-mobile.png"><img src="docs/screenshots/trip-mobile.png" alt="Itinéraire et conducteur sur mobile" width="260"></a></td>
+    <td align="center" valign="top"><a href="docs/screenshots/driver-publish-mobile.png"><img src="docs/screenshots/driver-publish-mobile-overview.png" alt="Choix du départ et des étapes sur mobile" width="260"></a></td>
+  </tr>
+</table>
 
 ## Architecture
 

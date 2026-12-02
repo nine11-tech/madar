@@ -51,18 +51,6 @@ jobs:
       - run: php bin/console lint:twig templates
       - run: php bin/console doctrine:migrations:migrate --no-interaction
       - run: php bin/console doctrine:schema:validate
-      - name: Database-backed HTTP smoke
-        run: |
-          php -r 'echo "HTTP smoke database host: ".parse_url(getenv("DATABASE_URL"), PHP_URL_HOST).PHP_EOL;'
-          php -S 127.0.0.1:18080 -t public > /tmp/madar-ci-http.log 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18080/health/live
-          if ! curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18080/health/ready; then
-            cat /tmp/madar-ci-http.log
-            exit 1
-          fi
-          curl --retry 10 --retry-all-errors --retry-delay 1 --fail 'http://127.0.0.1:18080/api/trips?origin=agadir&destination=marrakech'
       - run: find src tests migrations -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: vendor/bin/phpunit --testdox
       - run: php scripts/concurrency-final-seat.php
@@ -99,6 +87,35 @@ jobs:
           # The runtime smoke container has no database by design; verify its
           # HTTP process and a static application asset without implying readiness.
           curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18080/brand-mark.svg >/dev/null
+      - name: Runtime image with MySQL readiness smoke
+        run: |
+          docker network create madar-ci-network
+          trap 'docker rm -f madar-ci-ready madar-ci-db >/dev/null 2>&1 || true; docker network rm madar-ci-network >/dev/null 2>&1 || true' EXIT
+          docker run -d --name madar-ci-db --network madar-ci-network \
+            -e MYSQL_ROOT_PASSWORD=ci-root-only -e MYSQL_DATABASE=madar_test \
+            -e MYSQL_USER=madar -e MYSQL_PASSWORD=madar mysql:8.4
+          for attempt in $(seq 1 30); do
+            if docker exec madar-ci-db mysqladmin ping -h 127.0.0.1 -uroot -pci-root-only --silent >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          docker run --rm --network madar-ci-network \
+            -e APP_ENV=demo -e APP_DEBUG=0 -e APP_SECRET=ci-demo-only \
+            -e DATABASE_URL='mysql://madar:madar@madar-ci-db:3306/madar_test?serverVersion=8.4&charset=utf8mb4' \
+            -e NOMINATIM_BASE_URL=https://nominatim.invalid -e OSRM_BASE_URL=https://osrm.invalid \
+            madar:ci-${{ github.sha }} php bin/console doctrine:migrations:migrate --no-interaction
+          docker run --rm --network madar-ci-network \
+            -e APP_ENV=demo -e APP_DEBUG=0 -e APP_SECRET=ci-demo-only \
+            -e DATABASE_URL='mysql://madar:madar@madar-ci-db:3306/madar_test?serverVersion=8.4&charset=utf8mb4' \
+            -e NOMINATIM_BASE_URL=https://nominatim.invalid -e OSRM_BASE_URL=https://osrm.invalid \
+            madar:ci-${{ github.sha }} php bin/console doctrine:schema:validate
+          docker run -d --name madar-ci-ready --network madar-ci-network -p 127.0.0.1:18081:8000 \
+            -e APP_ENV=demo -e APP_DEBUG=0 -e APP_SECRET=ci-demo-only \
+            -e DATABASE_URL='mysql://madar:madar@madar-ci-db:3306/madar_test?serverVersion=8.4&charset=utf8mb4' \
+            -e NOMINATIM_BASE_URL=https://nominatim.invalid -e OSRM_BASE_URL=https://osrm.invalid \
+            madar:ci-${{ github.sha }} php -S 0.0.0.0:8000 -t public
+          curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18081/health/live
+          curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18081/health/ready
+          curl --retry 10 --retry-all-errors --retry-delay 1 --fail 'http://127.0.0.1:18081/api/trips?origin=agadir&destination=marrakech'
 
   security:
     runs-on: ubuntu-24.04

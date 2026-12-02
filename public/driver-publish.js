@@ -11,6 +11,10 @@ if (driverForm) {
     const vehicleChoice = driverForm.elements.vehicle_id;
     const newVehicleFields = document.querySelector('#new-vehicle-fields');
     const newVehicleInputs = [...newVehicleFields.querySelectorAll('input')];
+    const rows = () => [...stopList.querySelectorAll('.stop-row')];
+    const originRow = () => rows()[0];
+    const destinationRow = () => rows().at(-1);
+
     const syncVehicleFields = () => {
         const creating = !vehicleChoice.value;
         newVehicleFields.hidden = !creating;
@@ -19,24 +23,51 @@ if (driverForm) {
             input.disabled = !creating;
         });
     };
+
     const toUtc = (value) => new Date(value).toISOString();
-    const rows = () => [...stopList.querySelectorAll('.stop-row')];
+
+    // The endpoints have one meaningful time each. The API still receives the
+    // two timestamps it needs: an endpoint arrives and leaves at the same time.
+    const syncEndpointTimes = () => {
+        const origin = originRow();
+        const destination = destinationRow();
+        origin.querySelector('[name="arrival_at"]').value = origin.querySelector('[name="departure_at"]').value;
+        destination.querySelector('[name="departure_at"]').value = destination.querySelector('[name="arrival_at"]').value;
+    };
+
+    const refreshMarkers = () => {
+        rows().forEach((row, index) => {
+            const marker = row.querySelector('.stop-marker span');
+            if (marker) marker.textContent = index === 0 ? '1' : index === rows().length - 1 ? String(rows().length) : String(index + 1);
+        });
+    };
+
+    const clearGeoSelection = (row) => {
+        delete row.dataset.geoLatitude;
+        delete row.dataset.geoLongitude;
+        delete row.dataset.geoLabel;
+        const result = row.querySelector('.geocode-result');
+        if (result) result.textContent = '';
+    };
+
     const loadPoints = async (row) => {
         const city = row.querySelector('[name="city_slug"]');
         const select = row.querySelector('[name="meeting_point_id"]');
         const slug = city.value;
+        clearGeoSelection(row);
         select.replaceChildren(new Option('Chargement des points…', ''));
         try {
-            const response = await fetch(`/api/cities/${encodeURIComponent(slug)}/meeting-points`);
+            const response = await fetch(`/api/cities/${encodeURIComponent(slug)}/meeting-points`, {credentials: 'same-origin'});
             if (!response.ok) throw new Error('Points indisponibles');
             const points = (await response.json()).data;
             if (city.value !== slug) return;
-            select.replaceChildren(new Option('Sans point de rencontre précis', ''));
+            select.replaceChildren(new Option('Choisir un point proposé (facultatif)', ''));
             points.forEach((point) => select.add(new Option(`${point.label} · ${point.address}`, point.id)));
         } catch {
             if (city.value === slug) select.replaceChildren(new Option('Point libre · liste indisponible', ''));
         }
     };
+
     const syncFares = () => {
         const needed = rows().length - 1;
         while (fareFields.children.length < needed) {
@@ -49,18 +80,17 @@ if (driverForm) {
             fareFields.append(label);
         }
         while (fareFields.children.length > needed) fareFields.lastElementChild.remove();
-        stopList.querySelectorAll('.stop-remove').forEach((button) => {
-            button.disabled = rows().length <= 2;
-        });
-        const cityCount = stopList.querySelector('[name="city_slug"]').options.length;
-        document.querySelector('#add-stop').disabled = rows().length >= Math.min(10, cityCount);
+        document.querySelector('#add-stop').disabled = rows().length >= 10;
+        refreshMarkers();
     };
+
     const formatDistance = (meters) => `${(Number(meters) / 1000).toLocaleString('fr-FR', {maximumFractionDigits: 1})} km`;
     const formatDuration = (seconds) => {
         const minutes = Math.max(0, Math.round(Number(seconds) / 60));
         const hours = Math.floor(minutes / 60);
         return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
     };
+
     const previewRoute = async () => {
         previewButton.disabled = true;
         previewButton.setAttribute('aria-busy', 'true');
@@ -68,8 +98,7 @@ if (driverForm) {
         previewStatus.textContent = 'Calcul de la route…';
         attribution.hidden = true;
         try {
-            const stopRows = rows();
-            const citySlugs = stopRows.map((row) => row.querySelector('[name="city_slug"]').value);
+            const citySlugs = rows().map((row) => row.querySelector('[name="city_slug"]').value);
             const csrfResponse = await fetch('/api/csrf-token', {credentials: 'same-origin'});
             if (!csrfResponse.ok) throw new Error('Votre session a expiré. Reconnectez-vous.');
             const csrf = (await csrfResponse.json()).data.token;
@@ -77,48 +106,52 @@ if (driverForm) {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
-                body: JSON.stringify({city_slugs: citySlugs})
+                body: JSON.stringify({city_slugs: citySlugs}),
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || 'Impossible de calculer cette route pour le moment.');
-            const legs = Array.isArray(result.data?.legs) ? result.data.legs : (Array.isArray(result.legs) ? result.legs : []);
-            if (legs.length !== stopRows.length - 1) throw new Error('La route renvoyée est incomplète. Vous pouvez saisir les tarifs manuellement.');
-            const fareInputs = [...fareFields.querySelectorAll('input')];
-            legs.forEach((leg, index) => {
-                const fare = Number(leg.suggested_fare_minor_units);
-                if (Number.isFinite(fare) && fare >= 0) fareInputs[index].value = (fare / 100).toFixed(2);
+            const legs = Array.isArray(result.data?.legs) ? result.data.legs : [];
+            if (legs.length !== rows().length - 1) throw new Error('La route renvoyée est incomplète.');
+            [...fareFields.querySelectorAll('input')].forEach((input, index) => {
+                const fare = Number(legs[index]?.suggested_fare_minor_units);
+                if (Number.isFinite(fare) && fare >= 0) input.value = (fare / 100).toFixed(2);
             });
-            const summary = legs.map((leg) => `${formatDistance(leg.distance_meters)} · ${formatDuration(leg.duration_seconds)}`).join('  |  ');
             previewStatus.className = 'route-preview-status success';
-            previewStatus.textContent = `Suggestions appliquées : ${summary}`;
+            previewStatus.textContent = `Suggestions appliquées : ${legs.map((leg) => `${formatDistance(leg.distance_meters)} · ${formatDuration(leg.duration_seconds)}`).join('  |  ')}`;
             attribution.hidden = false;
         } catch (error) {
             previewStatus.className = 'route-preview-status error';
-            previewStatus.textContent = `${error.message} Les tarifs manuels restent disponibles.`;
+            previewStatus.textContent = `${error.message} Vous pouvez saisir les prix manuellement.`;
         } finally {
             previewButton.disabled = false;
             previewButton.removeAttribute('aria-busy');
         }
     };
+
     document.querySelector('#add-stop').addEventListener('click', () => {
-        if (document.querySelector('#add-stop').disabled) return;
-        stopList.append(document.querySelector('#stop-template').content.cloneNode(true));
-        const used = new Set(rows().slice(0, -1).map((row) => row.querySelector('[name="city_slug"]').value));
-        const city = rows().at(-1).querySelector('[name="city_slug"]');
+        if (rows().length >= 10) return;
+        const fragment = document.querySelector('#stop-template').content.cloneNode(true);
+        const destination = destinationRow();
+        stopList.insertBefore(fragment, destination);
+        const added = rows().at(-2);
+        const used = new Set(rows().map((row) => row.querySelector('[name="city_slug"]').value));
+        const city = added.querySelector('[name="city_slug"]');
         const next = [...city.options].find((option) => !used.has(option.value));
         if (next) city.value = next.value;
-        loadPoints(rows().at(-1));
+        loadPoints(added);
         syncFares();
     });
-    stopList.addEventListener('click', (event) => {
-        if (!event.target.closest('.stop-remove') || rows().length <= 2) return;
-        event.target.closest('.stop-row').remove();
-        syncFares();
-    });
-    stopList.addEventListener('change', (event) => {
-        if (event.target.matches('[name="city_slug"]')) loadPoints(event.target.closest('.stop-row'));
-    });
+
     stopList.addEventListener('click', async (event) => {
+        const remove = event.target.closest('.stop-remove');
+        if (remove) {
+            const row = remove.closest('.stop-row');
+            if (row?.dataset.stopKind === 'intermediate') {
+                row.remove();
+                syncFares();
+            }
+            return;
+        }
         const button = event.target.closest('.geocode-location');
         if (!button) return;
         const row = button.closest('.stop-row');
@@ -140,6 +173,12 @@ if (driverForm) {
         } catch (error) { result.textContent = error.message; }
         button.disabled = false;
     });
+
+    stopList.addEventListener('change', (event) => {
+        if (event.target.matches('[name="city_slug"]')) loadPoints(event.target.closest('.stop-row'));
+        if (event.target.matches('[name="meeting_point_id"]')) clearGeoSelection(event.target.closest('.stop-row'));
+    });
+
     rows().forEach(loadPoints);
     syncFares();
     previewButton.addEventListener('click', previewRoute);
@@ -150,16 +189,18 @@ if (driverForm) {
         event.preventDefault();
         message.className = 'driver-message';
         message.textContent = '';
+        syncEndpointTimes();
         const stopRows = rows();
         const citySlugs = stopRows.map((row) => row.querySelector('[name="city_slug"]').value);
         if (new Set(citySlugs).size !== citySlugs.length) {
-            message.textContent = 'Chaque étape doit être une ville différente.';
+            message.textContent = 'Choisissez une ville différente pour chaque arrêt.';
             return;
         }
         const times = stopRows.map((row) => [new Date(row.querySelector('[name="arrival_at"]').value), new Date(row.querySelector('[name="departure_at"]').value)]);
-        const tripStart = new Date(driverForm.elements.trip_departure_at.value);
-        if (tripStart <= new Date() || times.some(([arrival, departure], index) => arrival < tripStart || departure < arrival || (index > 0 && arrival < times[index - 1][1]))) {
-            message.textContent = 'Vérifiez que les horaires sont futurs et suivent l’ordre des étapes.';
+        const tripStart = times[0][1];
+        const invalidTime = Number.isNaN(tripStart.getTime()) || tripStart <= new Date() || times.some(([arrival, departure], index) => Number.isNaN(arrival.getTime()) || Number.isNaN(departure.getTime()) || departure < arrival || (index > 0 && arrival < times[index - 1][1]));
+        if (invalidTime) {
+            message.textContent = 'Vérifiez les horaires : le départ doit être futur et chaque étape doit suivre la précédente.';
             return;
         }
         const prices = [...fareFields.querySelectorAll('input')].map((input) => Math.round(Number(input.value) * 100));
@@ -174,7 +215,13 @@ if (driverForm) {
             if (!csrfResponse.ok) throw new Error('Votre session a expiré. Reconnectez-vous.');
             const csrf = (await csrfResponse.json()).data.token;
             const data = new FormData(driverForm);
-            const stops = stopRows.map((row, index) => ({city_slug: citySlugs[index], meeting_point_id: row.querySelector('[name="meeting_point_id"]').value, geocoded_location: row.dataset.geoLatitude ? {latitude: Number(row.dataset.geoLatitude), longitude: Number(row.dataset.geoLongitude), label: row.dataset.geoLabel} : null, arrival_at: toUtc(row.querySelector('[name="arrival_at"]').value), departure_at: toUtc(row.querySelector('[name="departure_at"]').value)}));
+            const stops = stopRows.map((row, index) => ({
+                city_slug: citySlugs[index],
+                meeting_point_id: row.querySelector('[name="meeting_point_id"]').value,
+                geocoded_location: row.dataset.geoLatitude ? {latitude: Number(row.dataset.geoLatitude), longitude: Number(row.dataset.geoLongitude), label: row.dataset.geoLabel} : null,
+                arrival_at: toUtc(row.querySelector('[name="arrival_at"]').value),
+                departure_at: toUtc(row.querySelector('[name="departure_at"]').value),
+            }));
             let vehicleId = data.get('vehicle_id');
             if (!vehicleId) {
                 const vehicleResponse = await fetch('/api/vehicles', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({make: data.get('make'), model: data.get('model'), color: data.get('color'), seat_count: Number(data.get('seat_count'))})});
@@ -182,7 +229,7 @@ if (driverForm) {
                 if (!vehicleResponse.ok) throw new Error(vehicle.error || 'Véhicule invalide.');
                 vehicleId = vehicle.data.vehicle_id;
             }
-            const tripResponse = await fetch('/api/driver/trips', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({vehicle_id: vehicleId, departure_at: toUtc(driverForm.elements.trip_departure_at.value), stops, segment_prices: prices})});
+            const tripResponse = await fetch('/api/driver/trips', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({vehicle_id: vehicleId, departure_at: toUtc(originRow().querySelector('[name="departure_at"]').value), stops, segment_prices: prices})});
             const trip = await tripResponse.json();
             if (!tripResponse.ok) throw new Error(trip.error || 'Trajet invalide.');
             message.className = 'driver-message success';

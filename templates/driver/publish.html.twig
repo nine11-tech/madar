@@ -4,7 +4,7 @@
 <div class="site-shell driver-shell">
     <header class="nav wrap"><a class="brand" href="{{ path('home') }}"><img class="brand-mark" src="{{ asset('brand-mark.svg') }}" alt="" aria-hidden="true"><span>MADAR</span></a><a class="nav-link" href="{{ path('dashboard') }}">Mon espace <span aria-hidden="true">↗</span></a></header>
     <main class="driver-main wrap">
-        <div class="page-intro"><p class="eyebrow"><span class="eyebrow-dot"></span> Espace conducteur</p><h1>Donnez une forme<br><em>à votre route.</em></h1><p class="intro-copy">Choisissez vos étapes, vos horaires et le prix de chaque portion.</p></div>
+        <div class="page-intro"><p class="eyebrow"><span class="eyebrow-dot"></span> Espace conducteur</p><h1>Donnez une forme<br><em>à votre route.</em></h1><p class="intro-copy">Indiquez où vous partez, où vous arrivez et les villes où vous pouvez prendre des passagers. MADAR calcule ensuite chaque portion.</p></div>
         <form class="driver-form" id="driver-form">
             <section class="driver-section" aria-labelledby="vehicle-heading">
                 <div class="driver-section-heading"><div><p class="eyebrow">La voiture</p><h2 id="vehicle-heading">Votre véhicule</h2></div></div>
@@ -21,23 +21,39 @@
                     <label>Marque<input name="make" placeholder="Ex. Dacia" maxlength="80"></label><label>Modèle<input name="model" placeholder="Ex. Jogger" maxlength="80"></label><label>Couleur<input name="color" placeholder="Ex. Vert forêt" maxlength="40"></label><label>Places disponibles<input name="seat_count" type="number" value="3" min="1" max="8"></label>
                 </div>
             </section>
-            <section class="driver-section" aria-labelledby="stops-heading">
-                <div class="driver-section-heading"><div><p class="eyebrow">Le parcours</p><h2 id="stops-heading">Les étapes</h2></div></div>
-                <p class="section-copy">Ajoutez les villes dans l’ordre du voyage. Les horaires doivent avancer d’une étape à l’autre.</p>
+            <section class="driver-section driver-route-section" aria-labelledby="stops-heading">
+                <div class="driver-section-heading"><div><p class="eyebrow">Le parcours</p><h2 id="stops-heading">Votre trajet, simplement</h2></div></div>
+                <p class="section-copy">Commencez par votre départ, ajoutez une étape si vous prenez des passagers en chemin, puis terminez par votre arrivée. Les horaires des étapes intermédiaires sont facultatifs dans l’idée, mais nécessaires pour proposer une réservation fiable.</p>
+                <div class="route-legend" aria-label="Ordre du trajet"><span><b>1</b> Départ</span><span><b>2</b> Étape facultative</span><span><b>3</b> Arrivée</span></div>
                 <div class="stop-list" id="stop-list">
-                    {% for initial in ['agadir', 'essaouira'] %}
-                    <div class="stop-row">
-                        <label>Ville<select name="city_slug" required>{% for city in cities %}<option value="{{ city.slug }}" {{ city.slug == initial ? 'selected' : '' }}>{{ city.name }}</option>{% endfor %}</select></label>
-                        <label class="meeting-point-field">Point de rencontre<select name="meeting_point_id"><option value="">Chargement des points…</option></select><span class="custom-location"><input name="geocode_query" placeholder="Ou rechercher un lieu précis" maxlength="160"><button type="button" class="button button-quiet geocode-location">Localiser</button><small class="geocode-result" role="status"></small></span></label>
-                        <label>Arrivée<input name="arrival_at" type="datetime-local" required></label>
-                        <label>Départ<input name="departure_at" type="datetime-local" required></label>
-                        <button type="button" class="stop-remove" aria-label="Retirer cette étape" title="Retirer cette étape">×</button>
+                    <div class="stop-row stop-row-origin" data-stop-kind="origin">
+                        <div class="stop-marker" aria-hidden="true"><span>1</span></div>
+                        <div class="stop-row-content">
+                            <div class="stop-row-heading"><div><span class="stop-kicker">Départ</span><strong>Je prends la route ici</strong></div><small>Point de départ</small></div>
+                            <div class="stop-row-fields">
+                                <label>Ville de départ<select name="city_slug" required>{% for city in cities %}<option value="{{ city.slug }}" {{ city.slug == 'agadir' ? 'selected' : '' }}>{{ city.name }}</option>{% endfor %}</select></label>
+                                <label class="meeting-point-field">Point de rencontre<select name="meeting_point_id"><option value="">Chargement des points…</option></select><span class="custom-location"><input name="geocode_query" placeholder="Rechercher un lieu précis (facultatif)" maxlength="160"><button type="button" class="button button-quiet geocode-location">Rechercher</button><small class="geocode-result" role="status"></small></span></label>
+                                <label class="time-field time-field-wide">Heure de départ<input name="departure_at" type="datetime-local" required><small>Le trajet commence à cette heure.</small></label>
+                                <input name="arrival_at" type="hidden">
+                            </div>
+                        </div>
                     </div>
-                    {% endfor %}
+                    <div class="stop-row stop-row-destination" data-stop-kind="destination">
+                        <div class="stop-marker stop-marker-end" aria-hidden="true"><span>2</span></div>
+                        <div class="stop-row-content">
+                            <div class="stop-row-heading"><div><span class="stop-kicker">Arrivée</span><strong>Je termine mon trajet ici</strong></div><small>Destination finale</small></div>
+                            <div class="stop-row-fields">
+                                <label>Ville d’arrivée<select name="city_slug" required>{% for city in cities %}<option value="{{ city.slug }}" {{ city.slug == 'essaouira' ? 'selected' : '' }}>{{ city.name }}</option>{% endfor %}</select></label>
+                                <label class="meeting-point-field">Point de rencontre<select name="meeting_point_id"><option value="">Chargement des points…</option></select><span class="custom-location"><input name="geocode_query" placeholder="Rechercher un lieu précis (facultatif)" maxlength="160"><button type="button" class="button button-quiet geocode-location">Rechercher</button><small class="geocode-result" role="status"></small></span></label>
+                                <label class="time-field time-field-wide">Heure d’arrivée<input name="arrival_at" type="datetime-local" required><small>Les passagers arrivent avec vous.</small></label>
+                                <input name="departure_at" type="hidden">
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="route-actions">
-                    <button class="button button-quiet" type="button" id="add-stop">+ Ajouter une étape</button>
-                    <button class="button button-quiet" type="button" id="preview-route">Estimer avec la route</button>
+                    <button class="button button-quiet" type="button" id="add-stop"><span aria-hidden="true">＋</span> Ajouter une étape</button>
+                    <button class="button button-quiet" type="button" id="preview-route">Suggérer les prix avec la route</button>
                 </div>
                 <p class="route-preview-status" id="route-preview-status" role="status" aria-live="polite"></p>
                 <p class="route-attribution" id="route-attribution" hidden>Données cartographiques © contributeurs <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></p>
@@ -45,14 +61,24 @@
             <section class="driver-section" aria-labelledby="price-heading">
                 <div class="driver-section-heading"><div><p class="eyebrow">Le tarif</p><h2 id="price-heading">Prix par portion</h2></div></div>
                 <div class="driver-fields" id="fare-fields"><label>Prix de la portion 1 (DH)<input name="price_1" type="number" value="35" min="0" max="10000" step="0.01" required></label></div>
-                <p class="section-copy">Le prix du trajet complet est la somme des portions. Le paiement reste simulé.</p>
-                <label class="trip-departure">Départ du trajet<input name="trip_departure_at" type="datetime-local" required></label>
+                <p class="section-copy">Chaque portion peut avoir son propre prix. Le montant total est la somme des portions réservées. Le paiement reste simulé.</p>
             </section>
             <div class="form-actions"><p class="driver-message" id="driver-message" role="status" aria-live="polite"></p><button class="button button-primary" type="submit">Publier le trajet <span aria-hidden="true">↗</span></button></div>
         </form>
     </main>
     <footer class="footer wrap"><a class="brand" href="{{ path('home') }}"><img class="brand-mark" src="{{ asset('brand-mark.svg') }}" alt="" aria-hidden="true"><span>MADAR</span></a><span>La route en commun.</span><span>© 2026 MADAR</span></footer>
 </div>
-<template id="stop-template"><div class="stop-row"><label>Ville<select name="city_slug" required>{% for city in cities %}<option value="{{ city.slug }}">{{ city.name }}</option>{% endfor %}</select></label><label class="meeting-point-field">Point de rencontre<select name="meeting_point_id"><option value="">Chargement des points…</option></select><span class="custom-location"><input name="geocode_query" placeholder="Ou rechercher un lieu précis" maxlength="160"><button type="button" class="button button-quiet geocode-location">Localiser</button><small class="geocode-result" role="status"></small></span></label><label>Arrivée<input name="arrival_at" type="datetime-local" required></label><label>Départ<input name="departure_at" type="datetime-local" required></label><button type="button" class="stop-remove" aria-label="Retirer cette étape" title="Retirer cette étape">×</button></div></template>
+<template id="stop-template"><div class="stop-row stop-row-intermediate" data-stop-kind="intermediate">
+    <div class="stop-marker" aria-hidden="true"><span>+</span></div>
+    <div class="stop-row-content">
+        <div class="stop-row-heading"><div><span class="stop-kicker">Étape</span><strong>Je peux prendre des passagers ici</strong></div><button type="button" class="stop-remove" aria-label="Retirer cette étape" title="Retirer cette étape">×</button></div>
+        <div class="stop-row-fields">
+            <label>Ville de l’étape<select name="city_slug" required>{% for city in cities %}<option value="{{ city.slug }}">{{ city.name }}</option>{% endfor %}</select></label>
+            <label class="meeting-point-field">Point de rencontre<select name="meeting_point_id"><option value="">Chargement des points…</option></select><span class="custom-location"><input name="geocode_query" placeholder="Rechercher un lieu précis (facultatif)" maxlength="160"><button type="button" class="button button-quiet geocode-location">Rechercher</button><small class="geocode-result" role="status"></small></span></label>
+            <label class="time-field">Heure d’arrivée<input name="arrival_at" type="datetime-local" required><small>Quand j’arrive ici</small></label>
+            <label class="time-field">Heure de départ<input name="departure_at" type="datetime-local" required><small>Quand je repars</small></label>
+        </div>
+    </div>
+</div></template>
 <script src="{{ asset('driver-publish.js') }}" defer></script>
 {% endblock %}

@@ -39,8 +39,32 @@ final class DriverTripController extends AbstractController
     {
         try {
             $payload = $request->toArray();
-            if (!isset($payload['stops'], $payload['segment_prices']) || !is_array($payload['stops']) || !is_array($payload['segment_prices']) || !is_string($payload['vehicle_id'] ?? null) || !is_string($payload['departure_at'] ?? null)) {
+            if (!isset($payload['stops'], $payload['segment_prices'])
+                || !is_array($payload['stops'])
+                || !array_is_list($payload['stops'])
+                || !is_array($payload['segment_prices'])
+                || !array_is_list($payload['segment_prices'])
+                || !is_string($payload['vehicle_id'] ?? null)
+                || !preg_match('/^[A-Za-z0-9-]{1,36}$/', (string) ($payload['vehicle_id'] ?? ''))
+                || !is_string($payload['departure_at'] ?? null)
+            ) {
                 throw DriverTripException::invalid('Format de publication invalide.');
+            }
+            foreach ($payload['stops'] as $stop) {
+                if (!is_array($stop)
+                    || !is_string($stop['city_slug'] ?? null)
+                    || !is_string($stop['arrival_at'] ?? null)
+                    || !is_string($stop['departure_at'] ?? null)
+                    || !is_string($stop['meeting_point_id'] ?? '')
+                    || ($stop['geocoded_location'] ?? null) !== null && !is_array($stop['geocoded_location'] ?? null)
+                ) {
+                    throw DriverTripException::invalid('Format d’étape invalide.');
+                }
+            }
+            foreach ($payload['segment_prices'] as $price) {
+                if (!is_int($price)) {
+                    throw DriverTripException::invalid('Les prix de segment doivent être exprimés en centimes entiers.');
+                }
             }
             $result = $this->trips->publish($this->user()->getId(), (string) ($payload['vehicle_id'] ?? ''), (string) ($payload['departure_at'] ?? ''), $payload['stops'] ?? [], $payload['segment_prices'] ?? []);
         } catch (DriverTripException $exception) {

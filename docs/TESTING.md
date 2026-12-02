@@ -18,7 +18,7 @@ docker run --rm --network madar_default \
   'php bin/console doctrine:migrations:migrate --no-interaction --env=test && php bin/console cache:clear --env=test --no-warmup && php vendor/bin/phpunit --testdox'
 ```
 
-Dernier résultat local vérifié sur MySQL : 28 tests et 141 assertions. Dernier CI vert : `46761114127` sur `2ee77aa` (tests, sécurité et conteneur réussis). La concurrence a été exercée avec des connexions MySQL indépendantes pendant la validation de l’inventaire ; le résultat attendu est qu’une seule réservation obtienne le dernier siège. Les tests ne contactent pas Nominatim ou OSRM publics.
+Dernier résultat local vérifié sur MySQL : 28 tests et 141 assertions. Dernier CI vert : `46947654766` sur `e4cd2d2` (tests, sécurité et conteneur réussis). La concurrence a été exercée avec des connexions MySQL indépendantes pendant la validation de l’inventaire ; le résultat attendu est qu’une seule réservation obtienne le dernier siège. Les tests ne contactent pas Nominatim ou OSRM publics.
 
 Sur un clone propre ne disposant ni de PHP, ni de Composer, ni de `vendor/`, lancer `docker compose -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from test`. Ce profil construit la cible Docker `test`, crée `madar_test`, applique les migrations, valide Doctrine, exécute PHPUnit et la démonstration de concurrence. Il est séparé du volume de démonstration ; supprimer ensuite uniquement ce projet Compose avec `docker compose -f compose.test.yaml down -v`. Résultat vérifié le 1er décembre 2026 : 28 tests, 141 assertions et une seule réservation gagnante sur les deux workers.
 

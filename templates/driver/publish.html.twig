@@ -28,7 +28,7 @@
                     {% for initial in ['agadir', 'essaouira'] %}
                     <div class="stop-row">
                         <label>Ville<select name="city_slug" required>{% for city in cities %}<option value="{{ city.slug }}" {{ city.slug == initial ? 'selected' : '' }}>{{ city.name }}</option>{% endfor %}</select></label>
-                        <label class="meeting-point-field">Point de rencontre<select name="meeting_point_id"><option value="">Chargement des points…</option></select></label>
+                        <label class="meeting-point-field">Point de rencontre<select name="meeting_point_id"><option value="">Chargement des points…</option></select><span class="custom-location"><input name="geocode_query" placeholder="Ou rechercher un lieu précis" maxlength="160"><button type="button" class="button button-quiet geocode-location">Localiser</button><small class="geocode-result" role="status"></small></span></label>
                         <label>Arrivée<input name="arrival_at" type="datetime-local" required></label>
                         <label>Départ<input name="departure_at" type="datetime-local" required></label>
                         <button type="button" class="stop-remove" aria-label="Retirer cette étape" title="Retirer cette étape">×</button>
@@ -53,6 +53,6 @@
     </main>
     <footer class="footer wrap"><a class="brand" href="{{ path('home') }}"><img class="brand-mark" src="{{ asset('brand-mark.svg') }}" alt="" aria-hidden="true"><span>MADAR</span></a><span>La route en commun.</span><span>© 2026 MADAR</span></footer>
 </div>
-<template id="stop-template"><div class="stop-row"><label>Ville<select name="city_slug" required>{% for city in cities %}<option value="{{ city.slug }}">{{ city.name }}</option>{% endfor %}</select></label><label class="meeting-point-field">Point de rencontre<select name="meeting_point_id"><option value="">Chargement des points…</option></select></label><label>Arrivée<input name="arrival_at" type="datetime-local" required></label><label>Départ<input name="departure_at" type="datetime-local" required></label><button type="button" class="stop-remove" aria-label="Retirer cette étape" title="Retirer cette étape">×</button></div></template>
+<template id="stop-template"><div class="stop-row"><label>Ville<select name="city_slug" required>{% for city in cities %}<option value="{{ city.slug }}">{{ city.name }}</option>{% endfor %}</select></label><label class="meeting-point-field">Point de rencontre<select name="meeting_point_id"><option value="">Chargement des points…</option></select><span class="custom-location"><input name="geocode_query" placeholder="Ou rechercher un lieu précis" maxlength="160"><button type="button" class="button button-quiet geocode-location">Localiser</button><small class="geocode-result" role="status"></small></span></label><label>Arrivée<input name="arrival_at" type="datetime-local" required></label><label>Départ<input name="departure_at" type="datetime-local" required></label><button type="button" class="stop-remove" aria-label="Retirer cette étape" title="Retirer cette étape">×</button></div></template>
 <script src="{{ asset('driver-publish.js') }}" defer></script>
 {% endblock %}

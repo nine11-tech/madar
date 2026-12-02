@@ -39,6 +39,9 @@ final class DriverTripController extends AbstractController
     {
         try {
             $payload = $request->toArray();
+            if (!isset($payload['stops'], $payload['segment_prices']) || !is_array($payload['stops']) || !is_array($payload['segment_prices']) || !is_string($payload['vehicle_id'] ?? null) || !is_string($payload['departure_at'] ?? null)) {
+                throw DriverTripException::invalid('Format de publication invalide.');
+            }
             $result = $this->trips->publish($this->user()->getId(), (string) ($payload['vehicle_id'] ?? ''), (string) ($payload['departure_at'] ?? ''), $payload['stops'] ?? [], $payload['segment_prices'] ?? []);
         } catch (DriverTripException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);

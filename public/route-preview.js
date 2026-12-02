@@ -50,6 +50,7 @@ if (routeSvg) {
     };
     if (stops.length >= 2) draw(stops.map((stop) => [stop.longitude, stop.latitude]), true);
 
+    if (!document.querySelector('#leaflet-route-map')) {
     button.addEventListener('click', async () => {
         button.disabled = true;
         message.textContent = 'Calcul du tracé routier…';
@@ -83,4 +84,5 @@ if (routeSvg) {
             clearTimeout(timeout);
         }
     });
+    }
 }

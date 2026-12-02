@@ -51,3 +51,5 @@ h1 em, h2 em { color: #965717; }
 .timeline-stop small, #route-map-attribution { color: #52665d; }
 .panel-dark .eyebrow { color: #a7e9c3; }
 .profile-panel small, .driver-main .intro-copy, .admin-main .intro-copy, .driver-form .section-copy { color: #52665d; }
+.leaflet-route-map{min-height:320px;width:100%;border-radius:24px;overflow:hidden;background:#dfece3}.leaflet-route-map .leaflet-control-zoom a{color:#143d32}.leaflet-container{font:inherit}@media(max-width:640px){.leaflet-route-map{min-height:250px;border-radius:18px}}
+.custom-location{display:grid;gap:5px;margin-top:6px}.custom-location input{min-width:0}.custom-location .button{justify-self:start;padding:7px 10px;font-size:11px}.geocode-result{min-height:15px;color:#52665d}

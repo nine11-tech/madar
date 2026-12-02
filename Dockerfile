@@ -15,12 +15,15 @@ COPY composer.json composer.lock* ./
 RUN composer install --no-dev --prefer-dist --no-progress --no-interaction --no-scripts
 COPY . .
 COPY --from=frontend /app/public/build ./public/build
+# Symfony's runtime expects the dotenv path to exist during image compilation.
+# Keep it empty: all actual configuration is injected by Compose/runtime env.
+RUN touch .env
 # Keep an immutable copy available when production mounts the shared public volume.
 RUN cp -a public public-dist
 COPY docker/entrypoint.sh /usr/local/bin/madar-entrypoint
 RUN chmod 0555 /usr/local/bin/madar-entrypoint
 RUN composer dump-autoload --classmap-authoritative --no-dev \
-    && APP_ENV=prod php bin/console cache:clear --no-warmup \
+    && APP_ENV=prod APP_SECRET=build-only-secret DATABASE_URL=mysql://build:build@localhost:3306/build DEFAULT_URI=http://127.0.0.1 NOMINATIM_BASE_URL=https://nominatim.invalid OSRM_BASE_URL=https://osrm.invalid php bin/console cache:clear --no-warmup \
     && chown -R www-data:www-data var
 EXPOSE 9000
 ENTRYPOINT ["madar-entrypoint"]
@@ -29,7 +32,7 @@ CMD ["php", "-S", "0.0.0.0:8000", "-t", "public"]
 # Test image: retains the production build layers but adds PHPUnit and the
 # other development tools. It is never used by the runtime or release image.
 FROM runtime AS test
-RUN composer install --prefer-dist --no-progress --no-interaction
+RUN APP_ENV=test APP_SECRET=test-build-secret DATABASE_URL=mysql://test:test@localhost:3306/test DEFAULT_URI=http://127.0.0.1 NOMINATIM_BASE_URL=https://nominatim.invalid OSRM_BASE_URL=https://osrm.invalid composer install --prefer-dist --no-progress --no-interaction
 CMD ["php", "vendor/bin/phpunit", "--testdox"]
 
 # Keep the production/runtime image as the default target for Compose and

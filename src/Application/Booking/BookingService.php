@@ -71,6 +71,24 @@ SQL, [$bookingId]);
             $idempotencyKey,
             $requestHash,
         ): BookingReceipt {
+            // Resolve an existing idempotency record before lifecycle checks. A
+            // successful request remains replayable even if the trip was later
+            // cancelled or departed; the replay returns the original receipt.
+            $this->connection->executeStatement(
+                'INSERT INTO idempotency_records (id, user_id, operation, idempotency_key, request_hash, created_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE id = id',
+                [IdGenerator::uuid(), $passengerId, self::OPERATION, $idempotencyKey, $requestHash],
+            );
+            $existingIdempotency = $this->connection->fetchAssociative(
+                'SELECT request_hash, response_booking_id FROM idempotency_records WHERE user_id = ? AND operation = ? AND idempotency_key = ? FOR UPDATE',
+                [$passengerId, self::OPERATION, $idempotencyKey],
+            );
+            if ($existingIdempotency['request_hash'] !== $requestHash) {
+                throw BookingException::invalid('Cette clé d’idempotence est déjà utilisée pour une autre demande.');
+            }
+            if ($existingIdempotency['response_booking_id'] !== null) {
+                return $this->receiptFor((string) $existingIdempotency['response_booking_id'], true);
+            }
+
             $trip = $this->connection->fetchAssociative(
                 'SELECT id, driver_id, status, departure_at FROM trips WHERE id = ? FOR UPDATE',
                 [$tripId],

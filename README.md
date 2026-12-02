@@ -55,6 +55,8 @@ Flux clés :
 - Une suggestion de tarif routier est calculée par tronçon OSRM à **0,35 DH/km, minimum 10 DH**, sur clic explicite du conducteur ; le tarif saisi reste le fallback si le fournisseur échoue.
 - Après le trajet, les participants autorisés peuvent déposer un avis ; l’administration peut modérer les avis.
 - Le détail peut demander explicitement un tracé OSRM ; la réponse est mise en cache et l’indisponibilité du fournisseur est signalée honnêtement.
+- Le détail peut charger à la demande une carte Leaflet avec zoom, déplacement, étapes et géométrie OSRM ; si les tuiles ou le fournisseur échouent, le schéma SVG accessible reste affiché.
+- Le conducteur peut rechercher explicitement un lieu précis via Nominatim, sélectionner le résultat marocain et l’enregistrer comme point de rencontre du nouvel arrêt. Il n’y a pas d’autocomplétion publique.
 - Le catalogue de villes et la lecture des utilisateurs d’authentification utilisent Doctrine ORM (`CityRepository`, `UserRepository`). Les écritures transactionnelles de réservation restent DBAL pour le verrouillage explicite ; `schema_filter` protège les tables encore détenues par les migrations SQL.
 
 Voir [l’architecture détaillée](docs/ARCHITECTURE.md) et le [modèle de données](docs/MODELE.md).
@@ -75,7 +77,7 @@ Voir [l’architecture détaillée](docs/ARCHITECTURE.md) et le [modèle de donn
 - Un HTTPS local jetable avec PHP-FPM/Caddy ainsi qu’un test de sauvegarde/restauration ont été vérifiés ; le DNS, la supervision et le dimensionnement restent à valider dans l’infrastructure cible.
 - Le routage de production doit utiliser des fournisseurs approuvés ou auto-hébergés ; les endpoints publics de démonstration ne constituent pas une configuration de production.
 - Le seed et les secrets du profil Compose local sont destinés à la démonstration et ne doivent pas être exposés à Internet.
-- ARM64 n’est pas validé par le runner CI utilisé. Ces vérifications locales ne constituent pas un déploiement externe exploité. La route géographique est visualisée par SVG/OSRM ; un fond cartographique Leaflet/MapLibre interactif reste hors de cette release.
+- ARM64 n’est pas validé par le runner CI utilisé. Ces vérifications locales ne constituent pas un déploiement externe exploité. Le détail propose une carte Leaflet chargée à la demande avec attribution OpenStreetMap et conserve le SVG comme repli si le fournisseur échoue.
 
 ## Principes techniques
 

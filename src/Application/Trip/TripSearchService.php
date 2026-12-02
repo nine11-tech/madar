@@ -45,7 +45,7 @@ final class TripSearchService
         $parameters[] = $passengers;
 
         $sql = <<<'SQL'
-SELECT t.id, t.departure_at, os.position AS origin_position, ds.position AS destination_position,
+SELECT t.id, os.departure_at AS departure_at, os.position AS origin_position, ds.position AS destination_position,
        oc.name AS origin_name, dc.name AS destination_name,
        MIN(ts.capacity - COALESCE(active.reserved_quantity, 0)) AS available_seats,
        SUM(ts.price_minor_units) AS price_minor_units
@@ -62,12 +62,13 @@ LEFT JOIN (
     GROUP BY bs.segment_id
 ) active ON active.segment_id = ts.id
 WHERE t.status = 'scheduled'
+  AND t.departure_at > UTC_TIMESTAMP(6)
   AND oc.slug = ?
   AND dc.slug = ?
 SQL;
         $sql .= $dateClause;
         $sql .= <<<'SQL'
-GROUP BY t.id, t.departure_at, os.position, ds.position, oc.name, dc.name
+GROUP BY t.id, os.departure_at, os.position, ds.position, oc.name, dc.name
 HAVING MIN(ts.capacity - COALESCE(active.reserved_quantity, 0)) >= ?
 ORDER BY os.departure_at ASC
 LIMIT 50

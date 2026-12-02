@@ -30,3 +30,4 @@ Un trajet terminé fait passer ses réservations confirmées à `completed`. Ens
 | 1 décembre 2026 | Interpréter une date de recherche comme une date locale Africa/Casablanca de l’arrêt d’embarquement | Les bornes sont converties en UTC et la recherche ne filtre plus sur le seul départ global du trajet. |
 | 1 décembre 2026 | Limiter Nominatim par cache et par limiteur global d’une requête par seconde | L’autocomplétion publique reste absente ; l’appel est déclenché explicitement et les résultats hors du Maroc sont rejetés. |
 | 1 décembre 2026 | Construire un profil Docker `test` séparé de l’image runtime | Un clone frais peut exécuter les tests sans installer PHP, Composer ou Node sur l’hôte. |
+| 2 décembre 2026 | Interdire toute nouvelle réservation dès le départ global du trajet, même si l’embarquement intermédiaire est futur | `BookingService` et `TripSearchService` appliquent la même règle ; une recherche ne propose jamais une portion devenue non réservable. |

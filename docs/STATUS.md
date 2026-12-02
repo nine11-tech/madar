@@ -4,6 +4,8 @@ Dernière mise à jour : 2026-12-01.
 
 Durcissement final en cours sur `45ae16a` puis `cf9f888` : recherche par départ de portion et fuseau Maroc, ORM de lecture pour identité, throttling login natif, validation géographique Nominatim, profil public conducteur, profil Docker de tests et CSP explicite.
 
+Le durcissement du 2 décembre ajoute Leaflet lazy-loadé avec tuiles OpenStreetMap attribuées, géocodage Nominatim explicite dans la publication conducteur, persistance des coordonnées sélectionnées, cible Docker sans `.env` requis et filtrage ORM `cities`/`users` validé. La carte conserve le SVG comme repli.
+
 ## Vérifié
 
 - Sources officielles EMC lues : `README.md`, `md/00-demarche.md` et les quatre sujets.

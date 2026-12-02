@@ -12,7 +12,9 @@ docker compose up -d --build
 
 Une seule commande construit l’image puis démarre MySQL, attend qu’il soit sain, applique les migrations et charge les données de démonstration de façon déterministe avant de démarrer l’application. Les services de migration et de seed sont ponctuels et idempotents ; les relancer ne supprime pas le volume `madar_db`.
 
-L’application sera disponible sur `http://localhost:8080`. MySQL reste accessible uniquement sur le réseau Compose, sans port publié sur l’hôte.
+Le fichier `.env.example` contient uniquement des valeurs de démonstration sûres. Le profil Compose local utilise ses propres valeurs par défaut ; les secrets réels doivent être fournis par l’environnement de déploiement et ne doivent jamais être ajoutés à Git.
+
+L’application sera disponible sur `http://localhost:8080`, liée à `127.0.0.1` par défaut. MySQL reste accessible uniquement sur le réseau Compose, sans port publié sur l’hôte.
 
 En cas de besoin, les opérations ponctuelles peuvent aussi être lancées manuellement (elles sont déjà exécutées par la commande de démarrage) :
 

@@ -118,6 +118,28 @@ if (driverForm) {
     stopList.addEventListener('change', (event) => {
         if (event.target.matches('[name="city_slug"]')) loadPoints(event.target.closest('.stop-row'));
     });
+    stopList.addEventListener('click', async (event) => {
+        const button = event.target.closest('.geocode-location');
+        if (!button) return;
+        const row = button.closest('.stop-row');
+        const query = row.querySelector('[name="geocode_query"]').value.trim();
+        const result = row.querySelector('.geocode-result');
+        if (!query) { result.textContent = 'Saisissez un lieu à rechercher.'; return; }
+        button.disabled = true;
+        result.textContent = 'Recherche explicite…';
+        try {
+            const csrf = await fetch('/api/csrf-token', {credentials: 'same-origin'}).then((response) => response.json()).then((body) => body.data.token);
+            const response = await fetch('/api/geo/geocode', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({query})});
+            const body = await response.json();
+            if (!response.ok) throw new Error(body.error || 'Lieu introuvable.');
+            row.dataset.geoLatitude = body.data.latitude;
+            row.dataset.geoLongitude = body.data.longitude;
+            row.dataset.geoLabel = body.data.label;
+            row.querySelector('[name="meeting_point_id"]').value = '';
+            result.textContent = `Lieu sélectionné : ${body.data.label}`;
+        } catch (error) { result.textContent = error.message; }
+        button.disabled = false;
+    });
     rows().forEach(loadPoints);
     syncFares();
     previewButton.addEventListener('click', previewRoute);
@@ -152,7 +174,7 @@ if (driverForm) {
             if (!csrfResponse.ok) throw new Error('Votre session a expiré. Reconnectez-vous.');
             const csrf = (await csrfResponse.json()).data.token;
             const data = new FormData(driverForm);
-            const stops = stopRows.map((row, index) => ({city_slug: citySlugs[index], meeting_point_id: row.querySelector('[name="meeting_point_id"]').value, arrival_at: toUtc(row.querySelector('[name="arrival_at"]').value), departure_at: toUtc(row.querySelector('[name="departure_at"]').value)}));
+            const stops = stopRows.map((row, index) => ({city_slug: citySlugs[index], meeting_point_id: row.querySelector('[name="meeting_point_id"]').value, geocoded_location: row.dataset.geoLatitude ? {latitude: Number(row.dataset.geoLatitude), longitude: Number(row.dataset.geoLongitude), label: row.dataset.geoLabel} : null, arrival_at: toUtc(row.querySelector('[name="arrival_at"]').value), departure_at: toUtc(row.querySelector('[name="departure_at"]').value)}));
             let vehicleId = data.get('vehicle_id');
             if (!vehicleId) {
                 const vehicleResponse = await fetch('/api/vehicles', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({make: data.get('make'), model: data.get('model'), color: data.get('color'), seat_count: Number(data.get('seat_count'))})});

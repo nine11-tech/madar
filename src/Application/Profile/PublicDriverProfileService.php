@@ -18,16 +18,14 @@ final class PublicDriverProfileService
         }
         $profile = $this->connection->fetchAssociative(<<<'SQL'
 SELECT u.id, u.display_name,
-       COUNT(DISTINCT r.id) AS review_count,
-       COALESCE(AVG(r.rating), 0) AS average_rating,
-       COUNT(DISTINCT CASE WHEN t.status = 'completed' THEN t.id END) AS completed_trip_count,
-       MAX(v.make) AS vehicle_make, MAX(v.model) AS vehicle_model, MAX(v.color) AS vehicle_color
+       (SELECT COUNT(*) FROM reviews r WHERE r.recipient_id = u.id) AS review_count,
+       (SELECT COALESCE(AVG(r.rating), 0) FROM reviews r WHERE r.recipient_id = u.id) AS average_rating,
+       (SELECT COUNT(*) FROM trips t WHERE t.driver_id = u.id AND t.status = 'completed') AS completed_trip_count,
+       (SELECT v.make FROM vehicles v WHERE v.owner_id = u.id ORDER BY v.created_at DESC LIMIT 1) AS vehicle_make,
+       (SELECT v.model FROM vehicles v WHERE v.owner_id = u.id ORDER BY v.created_at DESC LIMIT 1) AS vehicle_model,
+       (SELECT v.color FROM vehicles v WHERE v.owner_id = u.id ORDER BY v.created_at DESC LIMIT 1) AS vehicle_color
 FROM users u
-LEFT JOIN reviews r ON r.recipient_id = u.id
-LEFT JOIN trips t ON t.driver_id = u.id
-LEFT JOIN vehicles v ON v.owner_id = u.id
 WHERE u.id = ?
-GROUP BY u.id, u.display_name
 SQL, [$driverId]);
         if ($profile === false) {
             return null;

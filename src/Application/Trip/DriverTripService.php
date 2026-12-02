@@ -46,7 +46,7 @@ final class DriverTripService
         return ['id' => $id, 'vehicle_id' => $id, 'segment_count' => 0];
     }
 
-    /** @param list<array{city_slug: string, arrival_at: string, departure_at: string}> $stops */
+    /** @param list<array{city_slug: string, arrival_at: string, departure_at: string, meeting_point_id?: string, geocoded_location?: array{latitude: float, longitude: float, label: string}|null}> $stops */
     /** @param list<int> $segmentPrices */
     public function publish(string $driverId, string $vehicleId, string $departureAt, array $stops, array $segmentPrices): array
     {
@@ -85,7 +85,14 @@ final class DriverTripService
                 }
                 $meetingPointId = $meetingPoint['id'];
             }
-            $parsedStops[] = ['city_id' => $city['id'], 'meeting_point_id' => $meetingPointId, 'arrival' => $arrival, 'departure' => $stopDeparture];
+            $geocoded = $stop['geocoded_location'] ?? null;
+            if ($meetingPointId === null && $geocoded !== null) {
+                if (!is_array($geocoded) || !isset($geocoded['latitude'], $geocoded['longitude'], $geocoded['label']) || !is_numeric($geocoded['latitude']) || !is_numeric($geocoded['longitude']) || !is_string($geocoded['label']) || mb_strlen($geocoded['label']) > 255 || (float) $geocoded['latitude'] < 20 || (float) $geocoded['latitude'] > 36.5 || (float) $geocoded['longitude'] < -18.5 || (float) $geocoded['longitude'] > -0.5) {
+                    throw DriverTripException::invalid('Lieu géographique invalide.');
+                }
+                $geocoded = ['latitude' => (float) $geocoded['latitude'], 'longitude' => (float) $geocoded['longitude'], 'label' => trim($geocoded['label'])];
+            }
+            $parsedStops[] = ['city_id' => $city['id'], 'meeting_point_id' => $meetingPointId, 'geocoded' => $geocoded, 'arrival' => $arrival, 'departure' => $stopDeparture];
             $previousDeparture = $stopDeparture;
         }
         foreach ($segmentPrices as $price) {
@@ -109,11 +116,24 @@ final class DriverTripService
             foreach ($parsedStops as $position => $stop) {
                 $stopId = IdGenerator::uuid();
                 $stopIds[] = $stopId;
+                $meetingPointId = $stop['meeting_point_id'];
+                if ($meetingPointId === null && $stop['geocoded'] !== null) {
+                    $meetingPointId = IdGenerator::uuid();
+                    $this->connection->insert('meeting_points', [
+                        'id' => $meetingPointId,
+                        'city_id' => $stop['city_id'],
+                        'label' => 'Lieu sélectionné',
+                        'address' => $stop['geocoded']['label'],
+                        'latitude' => $stop['geocoded']['latitude'],
+                        'longitude' => $stop['geocoded']['longitude'],
+                        'created_at' => $now,
+                    ]);
+                }
                 $this->connection->insert('trip_stops', [
                     'id' => $stopId,
                     'trip_id' => $tripId,
                     'city_id' => $stop['city_id'],
-                    'meeting_point_id' => $stop['meeting_point_id'],
+                    'meeting_point_id' => $meetingPointId,
                     'position' => $position,
                     'arrival_at' => $stop['arrival']->format('Y-m-d H:i:s.u'),
                     'departure_at' => $stop['departure']->format('Y-m-d H:i:s.u'),

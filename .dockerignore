@@ -6,6 +6,7 @@ public/build
 .env.local
 .env.*.local
 .phpunit.cache
+backups
 tests
 docs
 md

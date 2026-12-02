@@ -48,7 +48,7 @@ final class AdminController extends AbstractController
     public function reviews(): JsonResponse
     {
         $reviews = $this->connection->fetchAllAssociative(<<<'SQL'
-SELECT r.id, r.trip_id, r.rating, r.comment, r.created_at,
+SELECT r.id, r.trip_id, r.rating, r.comment, r.moderation_status, r.created_at,
        a.email AS author_email, recipient.email AS recipient_email
 FROM reviews r
 JOIN users a ON a.id = r.author_id
@@ -59,18 +59,21 @@ SQL);
         return new JsonResponse(['data' => $reviews]);
     }
 
-    #[Route('/api/admin/reviews/{id}', name: 'api_admin_review_delete', methods: ['DELETE'])]
-    public function deleteReview(string $id): JsonResponse
+    #[Route('/api/admin/reviews/{id}', name: 'api_admin_review_moderate', methods: ['DELETE'])]
+    public function moderateReview(string $id): JsonResponse
     {
-        $review = $this->connection->fetchAssociative('SELECT id, trip_id, rating FROM reviews WHERE id = ?', [$id]);
+        $review = $this->connection->fetchAssociative('SELECT id, trip_id, rating, moderation_status FROM reviews WHERE id = ?', [$id]);
         if ($review === false) {
             return new JsonResponse(['error' => 'Avis introuvable.'], JsonResponse::HTTP_NOT_FOUND);
         }
-        $this->connection->delete('reviews', ['id' => $id]);
+        if ($review['moderation_status'] === 'moderated') {
+            return new JsonResponse(['data' => ['id' => $id, 'moderation_status' => 'moderated']]);
+        }
+        $this->connection->update('reviews', ['moderation_status' => 'moderated'], ['id' => $id]);
         $actor = $this->getUser();
         $this->audit->record($actor instanceof AuthenticatedUser ? $actor->getId() : null, 'review.moderated', 'review', $id, ['trip_id' => $review['trip_id'], 'rating' => (int) $review['rating']]);
 
-        return new JsonResponse(['data' => ['id' => $id, 'deleted' => true]]);
+        return new JsonResponse(['data' => ['id' => $id, 'moderation_status' => 'moderated']]);
     }
 
     #[Route('/api/admin/trips/{id}/cancel', name: 'api_admin_trip_cancel', methods: ['DELETE'])]

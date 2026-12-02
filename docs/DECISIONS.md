@@ -20,7 +20,7 @@ Un passager peut annuler une réservation confirmée avant le départ. La politi
 
 Le conducteur peut annuler un trajet `scheduled` qu’il possède. La politique conducteur (`driver_full_refund_on_trip_cancellation`) rembourse toutes les réservations confirmées. L’opération verrouille le trajet, annule toutes les réservations et rembourse leurs paiements simulés dans la même transaction. Les réservations et allocations restent conservées pour l’audit.
 
-Un trajet terminé fait passer ses réservations confirmées à `completed`. Ensuite, chaque participant peut publier un avis sur l’autre participant une seule fois. Le serveur vérifie la relation à partir des réservations et du conducteur du trajet ; le client ne peut pas déclarer lui-même son éligibilité.
+Un trajet terminé fait passer ses réservations confirmées à `completed`. Ensuite, chaque participant peut publier un avis sur l’autre participant une seule fois. Le serveur vérifie la relation à partir des réservations et du conducteur du trajet ; le client ne peut pas déclarer lui-même son éligibilité. La modération passe `moderation_status` à `moderated`, retire l'avis des profils et agrégats publics, conserve sa trace et n'autorise pas un second avis.
 
 ## Journal de décision
 

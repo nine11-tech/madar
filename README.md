@@ -20,7 +20,7 @@ Projet EMC PFE Challenge 2026 — **Sujet 3 : Plateforme de covoiturage régiona
 | UI responsive et 3D | ✅ Vérifié localement | Publication conducteur et carte revues dans Chromium sur desktop et mobile ; anciens résultats Lighthouse conservés dans le dossier de soumission, sans extrapolation à cette version |
 | Déploiement production | 🟡 Préparé, non déployé | Compose production et garde-fous présents ; aucun déploiement externe réel effectué |
 
-Suite locale vérifiée sur MySQL : **32 tests / 176 assertions**. CI de référence : [GitHub Actions `46964005758`](https://github.com/nine11-tech/madar/actions/runs/46964005758), commit `91eb908` (tests, sécurité et smoke HTTP avec base réussis). La [dernière release](https://github.com/nine11-tech/madar/releases/latest) publie l’image et le SBOM ; son commit peut précéder la branche principale pendant la préparation de la release finale. Le profil de test Docker reproduit migrations, validation Doctrine, PHPUnit et concurrence depuis un clone sans dépendances hôtes.
+Suite locale vérifiée sur MySQL : **33 tests / 179 assertions**. CI de référence de la release `v0.4.0` : [GitHub Actions `46966109296`](https://github.com/nine11-tech/madar/actions/runs/46966109296). La [dernière release](https://github.com/nine11-tech/madar/releases/latest) publie l’image et le SBOM ; le profil de test Docker reproduit migrations, validation Doctrine, PHPUnit et concurrence depuis un clone sans dépendances hôtes.
 
 ### Écrans réels
 

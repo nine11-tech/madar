@@ -17,6 +17,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 use App\Application\Trip\DriverAnalyticsService;
 use App\Application\Review\ReviewException;
 use App\Application\Review\ReviewService;
+use App\Application\Profile\PublicDriverProfileService;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -220,6 +221,21 @@ final class BookingServiceTest extends KernelTestCase
 
         $this->expectException(\App\Application\Trip\DriverTripException::class);
         (new DriverTripService($this->db))->complete('driver', 'trip-1');
+    }
+
+    public function testModeratedReviewPreservesUniquenessButLeavesPublicProfile(): void
+    {
+        $this->db->insert('reviews', [
+            'id' => 'review-moderation-1', 'trip_id' => 'trip-1', 'author_id' => 'passenger', 'recipient_id' => 'driver',
+            'rating' => 1, 'comment' => 'Avis modéré', 'created_at' => $this->now(), 'moderation_status' => 'visible',
+        ]);
+        $profiles = new PublicDriverProfileService($this->db);
+        self::assertSame(1, (int) $profiles->find('driver')['review_count']);
+
+        $this->db->update('reviews', ['moderation_status' => 'moderated'], ['id' => 'review-moderation-1']);
+
+        self::assertSame(0, (int) $profiles->find('driver')['review_count']);
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM reviews WHERE trip_id = ? AND author_id = ? AND recipient_id = ?', ['trip-1', 'passenger', 'driver']));
     }
 
     private function now(): string

@@ -13,6 +13,6 @@ Mesures réellement exécutées dans l’environnement local Docker :
 - Smoke test HTTPS local et jetable avec FPM/Caddy : succès.
 - Sauvegarde et restauration locales : testées avec succès.
 - Démarrage de la démonstration : vérifié avec une seule commande.
-- Catalogue de villes Doctrine ORM : `doctrine:schema:validate` et statut des 6 migrations vérifiés localement.
+- Catalogue de villes Doctrine ORM : `doctrine:schema:validate` et statut des 7 migrations vérifiés localement.
 
 Ces résultats Lighthouse et CWV proviennent d’une version antérieure à l’incrément final ; aucune nouvelle mesure Lighthouse n’est revendiquée pour le commit courant. Ce sont des mesures de laboratoire locales, pas une mesure de production : les CWV externes et les données de terrain restent non testés. Aucun résultat k6 ni plan de requêtes détaillé n’est déclaré ici ; le déploiement HTTPS externe et les fournisseurs géospatiaux autorisés doivent également être validés séparément.

@@ -47,7 +47,7 @@ FROM simulated_payments p JOIN bookings b ON b.id = p.booking_id
 JOIN users u ON u.id = b.passenger_id ORDER BY p.created_at DESC LIMIT 20
 SQL),
             'events' => $this->connection->fetchAllAssociative('SELECT a.event_type, a.entity_type, a.occurred_at, u.email AS actor_email FROM audit_events a LEFT JOIN users u ON u.id = a.actor_id ORDER BY a.occurred_at DESC LIMIT 20'),
-            'reviews' => $this->connection->fetchAllAssociative('SELECT r.id, r.rating, r.comment, r.created_at, a.email AS author_email, recipient.email AS recipient_email FROM reviews r JOIN users a ON a.id = r.author_id JOIN users recipient ON recipient.id = r.recipient_id ORDER BY r.created_at DESC LIMIT 20'),
+            'reviews' => $this->connection->fetchAllAssociative("SELECT r.id, r.rating, r.comment, r.created_at, r.moderation_status, a.email AS author_email, recipient.email AS recipient_email FROM reviews r JOIN users a ON a.id = r.author_id JOIN users recipient ON recipient.id = r.recipient_id WHERE r.moderation_status = 'visible' ORDER BY r.created_at DESC LIMIT 20"),
         ]);
     }
 }

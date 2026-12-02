@@ -82,7 +82,9 @@ final class ApiTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(200);
         $replayedResponse = json_decode($this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame($createdResponse, $replayedResponse);
+        self::assertSame($createdResponse['data']['id'], $replayedResponse['data']['id']);
+        self::assertFalse($createdResponse['data']['replayed']);
+        self::assertTrue($replayedResponse['data']['replayed']);
         self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM bookings'));
         self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM simulated_payments'));
         self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM notifications WHERE type = ?', ['booking.confirmed']));

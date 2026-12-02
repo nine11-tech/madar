@@ -64,7 +64,7 @@ if (routeSvg) {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
-                body: JSON.stringify({city_slugs: stops.map((stop) => stop.slug)}),
+                body: JSON.stringify({trip_id: document.querySelector('.route-map').dataset.tripId}),
                 signal: abort.signal,
             });
             const payload = await response.json().catch(() => ({}));

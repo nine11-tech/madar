@@ -13,5 +13,6 @@ final readonly class BookingReceipt
         public int $quantity,
         public array $segmentIds,
         public bool $replayed = false,
+        public string $status = 'confirmed',
     ) {}
 }

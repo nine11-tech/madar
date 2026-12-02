@@ -21,7 +21,7 @@
                     </li>
                     {% endfor %}
                 </ol>
-                <div class="route-map" aria-label="Aperçu du parcours">
+                    <div class="route-map" data-trip-id="{{ detail.trip.id }}" aria-label="Aperçu du parcours">
                     <div class="route-map-heading"><div><p class="eyebrow">Sur la route</p><h3>Le tracé du voyage</h3></div><button class="button button-quiet" id="load-road-route" type="button">Voir la route réelle ↗</button></div>
                     <svg id="road-route-svg" viewBox="0 0 480 260" role="img" aria-label="Schéma des villes du trajet"></svg>
                     <div id="leaflet-route-map" class="leaflet-route-map" role="region" aria-label="Carte interactive du trajet" hidden></div>

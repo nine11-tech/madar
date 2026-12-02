@@ -46,7 +46,7 @@ if (container && button) {
             const response = await fetch('/api/route/preview', {
                 method: 'POST', credentials: 'same-origin',
                 headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
-                body: JSON.stringify({city_slugs: stops.map((stop) => stop.slug)}),
+                body: JSON.stringify({trip_id: document.querySelector('.route-map').dataset.tripId}),
             });
             const payload = await response.json();
             if (!response.ok || !Array.isArray(payload.data?.geometry)) throw new Error(payload.error || 'Tracé routier indisponible.');

@@ -61,9 +61,8 @@ final class BookingController extends AbstractController
         } catch (\JsonException) {
             return new JsonResponse(['error' => 'JSON invalide.'], JsonResponse::HTTP_BAD_REQUEST);
         }
-        $this->audit->record($user->getId(), $receipt->replayed ? 'booking.replayed' : 'booking.created', 'booking', $receipt->bookingId, ['quantity' => $receipt->quantity, 'total_minor_units' => $receipt->totalMinorUnits]);
-        if (!$receipt->replayed) {
-            $this->notifications->create($user->getId(), 'booking.confirmed', 'Réservation confirmée', 'Votre réservation MADAR est confirmée.');
+        if ($receipt->replayed) {
+            $this->audit->record($user->getId(), 'booking.replayed', 'booking', $receipt->bookingId);
         }
 
         return new JsonResponse([
@@ -72,6 +71,8 @@ final class BookingController extends AbstractController
                 'total_minor_units' => $receipt->totalMinorUnits,
                 'quantity' => $receipt->quantity,
                 'segment_ids' => $receipt->segmentIds,
+                'status' => $receipt->status,
+                'replayed' => $receipt->replayed,
             ],
         ], $receipt->replayed ? JsonResponse::HTTP_OK : JsonResponse::HTTP_CREATED);
     }
@@ -84,10 +85,6 @@ final class BookingController extends AbstractController
             $receipt = $this->bookings->cancel($user->getId(), $id);
         } catch (BookingException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_FORBIDDEN);
-        }
-        $this->audit->record($user->getId(), 'booking.cancelled', 'booking', $receipt->bookingId, ['refunded_minor_units' => $receipt->refundedMinorUnits, 'already_cancelled' => $receipt->alreadyCancelled]);
-        if (!$receipt->alreadyCancelled) {
-            $this->notifications->create($user->getId(), 'booking.cancelled', 'Réservation annulée', 'Votre réservation a été annulée et le remboursement simulé est enregistré.');
         }
 
         return new JsonResponse([

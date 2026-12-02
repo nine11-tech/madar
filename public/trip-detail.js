@@ -53,8 +53,9 @@ if (form) {
             });
             const body = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(body.error || 'Réservation impossible. Réessayez.');
-            message.innerHTML = 'Réservation confirmée. <a href="/dashboard">Voir mon espace ↗</a>';
-            submit.textContent = 'Réservation confirmée';
+            const state = body.data?.status;
+            message.innerHTML = state === 'cancelled' ? 'Cette réservation a été annulée. <a href="/dashboard">Voir mon espace ↗</a>' : state === 'completed' ? 'Ce trajet est terminé. <a href="/dashboard">Voir mon espace ↗</a>' : 'Réservation confirmée. <a href="/dashboard">Voir mon espace ↗</a>';
+            submit.textContent = state === 'cancelled' ? 'Réservation annulée' : state === 'completed' ? 'Trajet terminé' : 'Réservation confirmée';
         } catch (error) {
             message.className = 'booking-message error';
             message.textContent = error.message;

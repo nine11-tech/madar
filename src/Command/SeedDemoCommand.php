@@ -59,33 +59,34 @@ final class SeedDemoCommand extends Command
             $this->ensureUser($ids['passenger'], 'demo-passenger@madar.local', 'Passager démonstration', 'MadarDemo2026!');
             $this->ensureUser($ids['admin'], 'demo-admin@madar.local', 'Administration démonstration', 'MadarAdminDemo2026!', ['ROLE_ADMIN']);
             foreach ($cities as [$id, $name, $slug, $latitude, $longitude]) {
-                $this->connection->executeStatement('INSERT INTO cities (id, name, slug, latitude, longitude) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), latitude = VALUES(latitude), longitude = VALUES(longitude)', [$id, $name, $slug, $latitude, $longitude]);
+                $this->connection->executeStatement('INSERT IGNORE INTO cities (id, name, slug, latitude, longitude) VALUES (?, ?, ?, ?, ?)', [$id, $name, $slug, $latitude, $longitude]);
             }
             foreach ($cities as $index => [, $name, $slug, $latitude, $longitude]) {
                 $pointId = sprintf('00000000-0000-4000-8000-0000000000%02d', 41 + $index);
                 $actualCityId = (string) $this->connection->fetchOne('SELECT id FROM cities WHERE slug = ?', [$slug]);
-                $this->connection->executeStatement('INSERT INTO meeting_points (id, city_id, label, address, latitude, longitude, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE address = VALUES(address)', [$pointId, $actualCityId, 'Centre-ville · démonstration', 'Point de rencontre de démonstration, '.$name, $latitude, $longitude, $now->format('Y-m-d H:i:s.u')]);
+                $this->connection->executeStatement('INSERT IGNORE INTO meeting_points (id, city_id, label, address, latitude, longitude, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [$pointId, $actualCityId, 'Centre-ville · démonstration', 'Point de rencontre de démonstration, '.$name, $latitude, $longitude, $now->format('Y-m-d H:i:s.u')]);
             }
-            $this->connection->executeStatement('INSERT INTO vehicles (id, owner_id, make, model, color, seat_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE owner_id = VALUES(owner_id)', [$ids['vehicle'], $ids['driver'], 'Dacia', 'Jogger', 'Vert forêt', 3, $now->format('Y-m-d H:i:s.u')]);
-            $this->connection->executeStatement('INSERT INTO trips (id, driver_id, vehicle_id, status, departure_at, created_at) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE departure_at = VALUES(departure_at), status = VALUES(status)', [$ids['trip'], $ids['driver'], $ids['vehicle'], 'scheduled', $departure->format('Y-m-d H:i:s.u'), $now->format('Y-m-d H:i:s.u')]);
+            $this->connection->executeStatement('INSERT IGNORE INTO vehicles (id, owner_id, make, model, color, seat_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [$ids['vehicle'], $ids['driver'], 'Dacia', 'Jogger', 'Vert forêt', 3, $now->format('Y-m-d H:i:s.u')]);
+            $this->connection->executeStatement('INSERT IGNORE INTO trips (id, driver_id, vehicle_id, status, departure_at, created_at) VALUES (?, ?, ?, ?, ?, ?)', [$ids['trip'], $ids['driver'], $ids['vehicle'], 'scheduled', $departure->format('Y-m-d H:i:s.u'), $now->format('Y-m-d H:i:s.u')]);
             $cityIds = [];
             foreach ($cities as [, , $slug]) {
                 $cityIds[] = (string) $this->connection->fetchOne('SELECT id FROM cities WHERE slug = ?', [$slug]);
             }
             foreach ($cityIds as $position => $cityId) {
                 $stopId = sprintf('00000000-0000-4000-8000-0000000000%02d', 21 + $position);
-                $this->connection->executeStatement('INSERT INTO trip_stops (id, trip_id, city_id, position, arrival_at, departure_at) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE arrival_at = VALUES(arrival_at), departure_at = VALUES(departure_at)', [$stopId, $ids['trip'], $cityId, $position, $times[$position]->format('Y-m-d H:i:s.u'), $times[$position]->format('Y-m-d H:i:s.u')]);
+                $this->connection->executeStatement('INSERT IGNORE INTO trip_stops (id, trip_id, city_id, position, arrival_at, departure_at) VALUES (?, ?, ?, ?, ?, ?)', [$stopId, $ids['trip'], $cityId, $position, $times[$position]->format('Y-m-d H:i:s.u'), $times[$position]->format('Y-m-d H:i:s.u')]);
             }
             foreach ([3500, 4500, 6500] as $sequence => $price) {
                 $origin = sprintf('00000000-0000-4000-8000-0000000000%02d', 21 + $sequence);
                 $destination = sprintf('00000000-0000-4000-8000-0000000000%02d', 22 + $sequence);
                 $segmentId = sprintf('00000000-0000-4000-8000-0000000000%02d', 31 + $sequence);
-                $this->connection->executeStatement('INSERT INTO trip_segments (id, trip_id, origin_stop_id, destination_stop_id, sequence_no, capacity, price_minor_units) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE capacity = VALUES(capacity), price_minor_units = VALUES(price_minor_units)', [$segmentId, $ids['trip'], $origin, $destination, $sequence, 3, $price]);
+                $this->connection->executeStatement('INSERT IGNORE INTO trip_segments (id, trip_id, origin_stop_id, destination_stop_id, sequence_no, capacity, price_minor_units) VALUES (?, ?, ?, ?, ?, ?, ?)', [$segmentId, $ids['trip'], $origin, $destination, $sequence, 3, $price]);
             }
         });
 
         $existing = $this->connection->fetchOne('SELECT id FROM bookings WHERE trip_id = ? AND passenger_id = ? LIMIT 1', [$ids['trip'], $ids['passenger']]);
-        if ($existing === false) {
+        $seedTrip = $this->connection->fetchAssociative('SELECT status, departure_at FROM trips WHERE id = ?', [$ids['trip']]);
+        if ($existing === false && $seedTrip !== false && $seedTrip['status'] === 'scheduled' && new DateTimeImmutable((string) $seedTrip['departure_at'], new DateTimeZone('UTC')) > $now) {
             $receipt = $this->bookingService->book($ids['passenger'], $ids['trip'], 1, 3, 1, 'demo-seed-booking-2026');
             $io->writeln(sprintf('Réservation démonstration créée : %s (%d DH).', $receipt->bookingId, intdiv($receipt->totalMinorUnits, 100)));
         }
@@ -99,8 +100,6 @@ final class SeedDemoCommand extends Command
     {
         $existing = $this->connection->fetchOne('SELECT id FROM users WHERE id = ?', [$id]);
         if ($existing !== false) {
-            $this->connection->update('users', ['roles' => json_encode(array_values(array_unique([...$roles, 'ROLE_USER'])), JSON_THROW_ON_ERROR)], ['id' => $id]);
-
             return;
         }
         $effectiveRoles = array_values(array_unique([...$roles, 'ROLE_USER']));

@@ -9,6 +9,8 @@ services:
       APP_SECRET: test-only-secret
       DEFAULT_URI: http://127.0.0.1:8080
       DATABASE_URL: mysql://madar:madar@database:3306/madar_test?serverVersion=8.4&charset=utf8mb4
+      NOMINATIM_BASE_URL: https://nominatim.invalid
+      OSRM_BASE_URL: https://osrm.invalid
     depends_on:
       database:
         condition: service_healthy

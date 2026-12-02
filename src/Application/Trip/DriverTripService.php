@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Trip;
 
 use App\Application\Notification\NotificationService;
+use App\Application\Geo\WaypointResolver;
+use App\Application\Geo\RouteException;
 use App\Shared\IdGenerator;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -66,6 +68,11 @@ final class DriverTripService
         $parsedStops = [];
         $previousDeparture = null;
         foreach ($stops as $index => $stop) {
+            try {
+                (new WaypointResolver($this->connection))->resolve($stop);
+            } catch (RouteException $exception) {
+                throw DriverTripException::invalid($exception->getMessage());
+            }
             $slug = strtolower(trim($stop['city_slug'] ?? ''));
             $city = $this->connection->fetchAssociative('SELECT id FROM cities WHERE slug = ?', [$slug]);
             if ($city === false || isset($cityIds[$city['id']])) {

@@ -12,6 +12,8 @@ if (driverForm) {
     const newVehicleFields = document.querySelector('#new-vehicle-fields');
     const newVehicleInputs = [...newVehicleFields.querySelectorAll('input')];
     const rows = () => [...stopList.querySelectorAll('.stop-row')];
+    const invalidateRoute = () => { previewStatus.textContent = 'Parcours modifié : recalculez les prix suggérés ou saisissez-les manuellement.'; attribution.hidden = true; };
+    const waypoint = (row) => ({city_slug: row.querySelector('[name="city_slug"]').value, meeting_point_id: row.querySelector('[name="meeting_point_id"]').value, geocoded_location: row.dataset.geoLatitude ? {latitude: Number(row.dataset.geoLatitude), longitude: Number(row.dataset.geoLongitude), label: row.dataset.geoLabel} : null});
     const originRow = () => rows()[0];
     const destinationRow = () => rows().at(-1);
 
@@ -98,7 +100,7 @@ if (driverForm) {
         previewStatus.textContent = 'Calcul de la route…';
         attribution.hidden = true;
         try {
-            const citySlugs = rows().map((row) => row.querySelector('[name="city_slug"]').value);
+            const waypoints = rows().map(waypoint);
             const csrfResponse = await fetch('/api/csrf-token', {credentials: 'same-origin'});
             if (!csrfResponse.ok) throw new Error('Votre session a expiré. Reconnectez-vous.');
             const csrf = (await csrfResponse.json()).data.token;
@@ -106,7 +108,7 @@ if (driverForm) {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
-                body: JSON.stringify({city_slugs: citySlugs}),
+                body: JSON.stringify({waypoints}),
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || 'Impossible de calculer cette route pour le moment.');
@@ -140,6 +142,7 @@ if (driverForm) {
         if (next) city.value = next.value;
         loadPoints(added);
         syncFares();
+        invalidateRoute();
     });
 
     stopList.addEventListener('click', async (event) => {
@@ -149,6 +152,7 @@ if (driverForm) {
             if (row?.dataset.stopKind === 'intermediate') {
                 row.remove();
                 syncFares();
+                invalidateRoute();
             }
             return;
         }
@@ -170,13 +174,14 @@ if (driverForm) {
             row.dataset.geoLabel = body.data.label;
             row.querySelector('[name="meeting_point_id"]').value = '';
             result.textContent = `Lieu sélectionné : ${body.data.label}`;
+            invalidateRoute();
         } catch (error) { result.textContent = error.message; }
         button.disabled = false;
     });
 
     stopList.addEventListener('change', (event) => {
-        if (event.target.matches('[name="city_slug"]')) loadPoints(event.target.closest('.stop-row'));
-        if (event.target.matches('[name="meeting_point_id"]')) clearGeoSelection(event.target.closest('.stop-row'));
+        if (event.target.matches('[name="city_slug"]')) { loadPoints(event.target.closest('.stop-row')); invalidateRoute(); }
+        if (event.target.matches('[name="meeting_point_id"]')) { clearGeoSelection(event.target.closest('.stop-row')); invalidateRoute(); }
     });
 
     rows().forEach(loadPoints);

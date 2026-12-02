@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Booking;
 
+use App\Application\Audit\AuditEventLogger;
+use App\Application\Notification\NotificationService;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -13,7 +15,14 @@ final class BookingService
 {
     private const OPERATION = 'booking.create';
 
-    public function __construct(private readonly Connection $connection, private readonly CancellationPolicy $cancellationPolicy) {}
+    private readonly AuditEventLogger $audit;
+    private readonly NotificationService $notifications;
+
+    public function __construct(private readonly Connection $connection, private readonly CancellationPolicy $cancellationPolicy)
+    {
+        $this->audit = new AuditEventLogger($connection);
+        $this->notifications = new NotificationService($connection);
+    }
 
     /** @return array{booking_id: string, refund_minor_units: int, policy: string, consequence: string} */
     public function cancellationPreview(string $passengerId, string $bookingId): array
@@ -103,23 +112,6 @@ SQL, [$bookingId]);
                 throw BookingException::invalid('Ce trajet n’accepte plus de réservation.');
             }
 
-            // INSERT IGNORE creates or obtains the per-user operation row; the following
-            // SELECT locks it so retries serialize without creating duplicate payments.
-            $this->connection->executeStatement(
-                'INSERT INTO idempotency_records (id, user_id, operation, idempotency_key, request_hash, created_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE id = id',
-                [IdGenerator::uuid(), $passengerId, self::OPERATION, $idempotencyKey, $requestHash],
-            );
-            $idempotency = $this->connection->fetchAssociative(
-                'SELECT request_hash, response_booking_id FROM idempotency_records WHERE user_id = ? AND operation = ? AND idempotency_key = ? FOR UPDATE',
-                [$passengerId, self::OPERATION, $idempotencyKey],
-            );
-            if ($idempotency['request_hash'] !== $requestHash) {
-                throw BookingException::invalid('Cette clé d’idempotence est déjà utilisée pour une autre demande.');
-            }
-            if ($idempotency['response_booking_id'] !== null) {
-                return $this->receiptFor((string) $idempotency['response_booking_id'], true);
-            }
-
             $segments = $this->connection->fetchAllAssociative(<<<'SQL'
 SELECT ts.id, ts.sequence_no, ts.price_minor_units, ts.capacity,
        COALESCE(SUM(CASE WHEN b.status IN ('confirmed', 'completed') THEN bs.quantity ELSE 0 END), 0) AS reserved_quantity
@@ -174,6 +166,8 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
                 'UPDATE idempotency_records SET response_booking_id = ? WHERE user_id = ? AND operation = ? AND idempotency_key = ?',
                 [$bookingId, $passengerId, self::OPERATION, $idempotencyKey],
             );
+            $this->audit->record($passengerId, 'booking.created', 'booking', $bookingId, ['quantity' => $quantity, 'total_minor_units' => $total]);
+            $this->notifications->create($passengerId, 'booking.confirmed', 'Réservation confirmée', 'Votre réservation MADAR est confirmée.');
 
             return new BookingReceipt($bookingId, $total, $quantity, array_values(array_map('strval', array_column($segments, 'id'))));
         });
@@ -228,6 +222,8 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
                 'UPDATE simulated_payments SET status = ? WHERE booking_id = ? AND status = ?',
                 ['refunded', $bookingId, 'succeeded'],
             );
+            $this->audit->record($passengerId, 'booking.cancelled', 'booking', $bookingId, ['refunded_minor_units' => $policy['refund_minor_units'], 'already_cancelled' => false]);
+            $this->notifications->create($passengerId, 'booking.cancelled', 'Réservation annulée', 'Votre réservation a été annulée et le remboursement simulé est enregistré.');
 
             return new CancellationReceipt($bookingId, $policy['refund_minor_units']);
         });
@@ -235,13 +231,13 @@ SQL, [$tripId, $originPosition, $destinationPosition]);
 
     private function receiptFor(string $bookingId, bool $replayed = false): BookingReceipt
     {
-        $booking = $this->connection->fetchAssociative('SELECT id, total_minor_units, quantity FROM bookings WHERE id = ?', [$bookingId]);
+        $booking = $this->connection->fetchAssociative('SELECT id, total_minor_units, quantity, status FROM bookings WHERE id = ?', [$bookingId]);
         if ($booking === false) {
             throw BookingException::invalid('Réservation idempotente incohérente.');
         }
         $segments = $this->connection->fetchFirstColumn('SELECT segment_id FROM booking_segments WHERE booking_id = ? ORDER BY segment_id', [$bookingId]);
 
-        return new BookingReceipt((string) $booking['id'], (int) $booking['total_minor_units'], (int) $booking['quantity'], array_values(array_map('strval', $segments)), $replayed);
+        return new BookingReceipt((string) $booking['id'], (int) $booking['total_minor_units'], (int) $booking['quantity'], array_values(array_map('strval', $segments)), $replayed, (string) $booking['status']);
     }
 
 }

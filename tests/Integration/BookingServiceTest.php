@@ -8,6 +8,12 @@ use App\Application\Booking\BookingException;
 use App\Application\Booking\CancellationPolicy;
 use App\Application\Booking\BookingService;
 use App\Application\Trip\DriverTripService;
+use App\Application\Geo\WaypointResolver;
+use App\Application\Geo\RouteException;
+use App\Application\Geo\RoutePlanner;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use App\Application\Trip\DriverAnalyticsService;
 use App\Application\Review\ReviewException;
 use App\Application\Review\ReviewService;
@@ -85,6 +91,56 @@ final class BookingServiceTest extends KernelTestCase
 
         $this->expectException(BookingException::class);
         $this->bookings->book('passenger-2', 'trip-1', 1, 3, 1, 'overlap-booking-2');
+    }
+
+    public function testReplayPreservesOriginalBookingAcrossCancellationAndDeparture(): void
+    {
+        $created = $this->bookings->book('passenger', 'trip-1', 0, 1, 1, 'replay-cancelled-1');
+        $this->bookings->cancel('passenger', $created->bookingId);
+        $this->db->executeStatement('UPDATE trips SET status = ?, departure_at = UTC_TIMESTAMP(6) WHERE id = ?', ['cancelled', 'trip-1']);
+
+        $replayed = $this->bookings->book('passenger', 'trip-1', 0, 1, 1, 'replay-cancelled-1');
+        self::assertSame($created->bookingId, $replayed->bookingId);
+        self::assertTrue($replayed->replayed);
+        self::assertSame('cancelled', $replayed->status);
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM simulated_payments'));
+        self::assertSame(1, (int) $this->db->fetchOne('SELECT COUNT(*) FROM booking_segments'));
+        self::assertSame(1, (int) $this->db->fetchOne("SELECT COUNT(*) FROM notifications WHERE type = 'booking.confirmed'"));
+
+        $this->expectException(BookingException::class);
+        $this->bookings->book('passenger', 'trip-1', 0, 2, 1, 'replay-cancelled-1');
+    }
+
+    public function testWaypointResolutionUsesMeetingPointAndRejectsWrongCity(): void
+    {
+        $this->db->executeStatement('UPDATE cities SET latitude = 30.42, longitude = -9.59 WHERE id = ?', ['city-a']);
+        $this->db->insert('meeting_points', ['id' => 'point-a', 'city_id' => 'city-a', 'label' => 'Gare', 'address' => 'Gare', 'latitude' => 30.43, 'longitude' => -9.58, 'created_at' => $this->now()]);
+        $resolver = new WaypointResolver($this->db);
+        self::assertSame(['latitude' => 30.42, 'longitude' => -9.59], $resolver->resolve(['city_slug' => 'agadir']));
+        self::assertSame(['latitude' => 30.43, 'longitude' => -9.58], $resolver->resolve(['city_slug' => 'agadir', 'meeting_point_id' => 'point-a']));
+        self::assertSame(['latitude' => 30.44, 'longitude' => -9.57], $resolver->resolve(['city_slug' => 'agadir', 'geocoded_location' => ['latitude' => 30.44, 'longitude' => -9.57, 'label' => 'Place publique']]));
+        $this->db->executeStatement('UPDATE trip_stops SET meeting_point_id = ? WHERE id = ?', ['point-a', 'stop-a']);
+        self::assertSame(['latitude' => 30.43, 'longitude' => -9.58], $resolver->forTrip('trip-1')[0]);
+
+        $this->expectException(RouteException::class);
+        $resolver->resolve(['city_slug' => 'essaouira', 'meeting_point_id' => 'point-a']);
+    }
+
+    public function testPersistedWaypointsReachOsrmInStopOrder(): void
+    {
+        $this->db->executeStatement('UPDATE cities SET latitude = 30.42, longitude = -9.59 WHERE id = ?', ['city-a']);
+        $this->db->executeStatement('UPDATE cities SET latitude = 31.51, longitude = -9.77 WHERE id = ?', ['city-b']);
+        $this->db->executeStatement('UPDATE cities SET latitude = 31.63, longitude = -7.98 WHERE id = ?', ['city-c']);
+        $this->db->executeStatement('UPDATE cities SET latitude = 33.57, longitude = -7.59 WHERE id = ?', ['city-d']);
+        $this->db->insert('meeting_points', ['id' => 'point-b', 'city_id' => 'city-b', 'label' => 'Port', 'address' => 'Port', 'latitude' => 31.52, 'longitude' => -9.76, 'created_at' => $this->now()]);
+        $this->db->executeStatement('UPDATE trip_stops SET meeting_point_id = ? WHERE id = ?', ['point-b', 'stop-b']);
+        $http = new MockHttpClient(static function (string $method, string $url): MockResponse {
+            self::assertSame('GET', $method);
+            self::assertStringContainsString('-9.590000,30.420000;-9.760000,31.520000;-7.980000,31.630000;-7.590000,33.570000', $url);
+            return new MockResponse(json_encode(['code' => 'Ok', 'routes' => [['distance' => 1000, 'duration' => 60, 'geometry' => ['coordinates' => [[-9.59, 30.42], [-7.59, 33.57]]], 'legs' => array_fill(0, 3, ['distance' => 1000, 'duration' => 60])]]], JSON_THROW_ON_ERROR));
+        });
+        $route = (new RoutePlanner($http, new ArrayAdapter(), 'https://nominatim.invalid', 'https://osrm.invalid'))->route((new WaypointResolver($this->db))->forTrip('trip-1'));
+        self::assertCount(3, $route['legs']);
     }
 
     public function testDriverCannotBookOwnTrip(): void

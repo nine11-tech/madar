@@ -111,10 +111,11 @@ jobs:
           docker run -d --name madar-ci-ready --network madar-ci-network -p 127.0.0.1:18081:8000 \
             -e APP_ENV=demo -e APP_DEBUG=0 -e APP_SECRET=ci-demo-only \
             -e DATABASE_URL='mysql://madar:madar@madar-ci-db:3306/madar_test?serverVersion=8.4&charset=utf8mb4' \
+            -e DEFAULT_URI=http://127.0.0.1:18081 \
             -e NOMINATIM_BASE_URL=https://nominatim.invalid -e OSRM_BASE_URL=https://osrm.invalid \
             madar:ci-${{ github.sha }} php -S 0.0.0.0:8000 -t public
-          curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18081/health/live
-          curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18081/health/ready
+          if ! curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18081/health/live; then docker logs madar-ci-ready; exit 1; fi
+          if ! curl --retry 10 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:18081/health/ready; then docker logs madar-ci-ready; exit 1; fi
           curl --retry 10 --retry-all-errors --retry-delay 1 --fail 'http://127.0.0.1:18081/api/trips?origin=agadir&destination=marrakech'
 
   security:

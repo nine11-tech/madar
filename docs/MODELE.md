@@ -39,5 +39,6 @@ La migration concrète est `migrations/Version20261201140000.php`. Elle crée le
 ## Argent et temps
 
 Les montants sont des entiers en centimes MAD. Les dates sont stockées en UTC et présentées avec `Africa/Casablanca`.
+L’heure de départ du trajet doit être exactement celle du premier arrêt (arrivée et départ) ; `DriverTripService` rejette une publication incohérente. Les arrêts suivants doivent conserver un ordre temporel croissant.
 
 Les migrations complémentaires ajoutent `audit_events` (événements opérationnels immuables), `meeting_points` (points nommés rattachés à une ville, référencés optionnellement par un arrêt) et `notifications` (messages privés avec état de lecture). Elles sont versionnées dans `Version20261201170000`, `Version20261201171000` et `Version20261201172000`.

@@ -130,6 +130,10 @@ final class ApiTest extends WebTestCase
         self::assertCount(1, $vehicles->findForOwner((string) $this->db->fetchOne('SELECT id FROM users WHERE email = ?', ['driver-new@test.local'])));
         $times = [$future->format(DATE_ATOM), $future->modify('+2 hours')->format(DATE_ATOM), $future->modify('+4 hours')->format(DATE_ATOM)];
 
+        $this->client->request(Request::METHOD_POST, '/api/driver/trips', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['vehicle_id' => $vehicleId, 'departure_at' => $times[0], 'stops' => [['city_slug' => 'agadir', 'arrival_at' => $times[0], 'departure_at' => $times[1]], ['city_slug' => 'essaouira', 'arrival_at' => $times[1], 'departure_at' => $times[1]]], 'segment_prices' => [3500]], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, (int) $this->db->fetchOne('SELECT COUNT(*) FROM trips'));
+
         $this->client->request(Request::METHOD_POST, '/api/driver/trips', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['vehicle_id' => $vehicleId, 'departure_at' => $times[0], 'stops' => [['city_slug' => 'agadir', 'arrival_at' => $times[0], 'departure_at' => $times[0]], ['city_slug' => 'essaouira', 'arrival_at' => $times[1], 'departure_at' => $times[1]], ['city_slug' => 'marrakech', 'arrival_at' => $times[2], 'departure_at' => $times[2]]], 'segment_prices' => [3500, 4500]], JSON_THROW_ON_ERROR));
 
         self::assertResponseStatusCodeSame(201);

@@ -53,6 +53,9 @@ final class DriverTripService
             }
             $arrival = $this->parseDate($stop['arrival_at'] ?? '', 'Horaire d’arrivée invalide.');
             $stopDeparture = $this->parseDate($stop['departure_at'] ?? '', 'Horaire de départ invalide.');
+            if ($index === 0 && ($arrival != $departure || $stopDeparture != $departure)) {
+                throw DriverTripException::invalid('Le départ du trajet doit correspondre au premier arrêt.');
+            }
             if ($stopDeparture < $arrival || ($previousDeparture !== null && $arrival < $previousDeparture) || ($index === 0 && $arrival < $departure)) {
                 throw DriverTripException::invalid('Les horaires des étapes doivent être croissants.');
             }

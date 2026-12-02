@@ -2,25 +2,16 @@
 
 La suite combine unités du domaine (`SegmentInventory`, `Price`), intégration MySQL (`BookingService`, idempotence, annulation, avis), tests HTTP Symfony (authentification, autorisation, publication, dashboard, health) et contrats géospatiaux avec `MockHttpClient`.
 
-La suite modifie ses données. Créez une base locale dédiée une seule fois, sans toucher à la base `madar` utilisée par la démonstration :
+La suite modifie ses données et refuse une URL de base dont le nom ne se termine pas par `_test`. Depuis un clone propre, sans PHP, Composer, Node ou `vendor/` sur l’hôte :
 
 ```bash
-docker compose exec -T database mysql -uroot -plocal-root-only -e "CREATE DATABASE IF NOT EXISTS madar_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; GRANT ALL PRIVILEGES ON madar_test.* TO 'madar'@'%'; FLUSH PRIVILEGES;"
+docker compose -p madar_verification -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from test
+docker compose -p madar_verification -f compose.test.yaml down -v
 ```
 
-Commande reproductible dans l’environnement Compose :
+Le nom de projet Compose isole la base de la démonstration. La seconde commande supprime **uniquement** le volume jetable `madar_verification` ; ne l’exécutez pas sur le projet de démonstration. Ce profil construit la cible Docker `test`, crée `madar_test`, applique les six migrations, valide Doctrine, exécute PHPUnit et la démonstration de concurrence. Les URL Nominatim/OSRM de test pointent vers `.invalid` ; aucun trafic automatisé ne va aux services publics.
 
-```bash
-docker run --rm --network madar_default \
-  -e APP_ENV=test -e APP_DEBUG=0 -e APP_SECRET=test-secret -e DEFAULT_URI=http://127.0.0.1:8080 \
-  -e DATABASE_URL='mysql://madar:madar@database:3306/madar_test?serverVersion=8.4&charset=utf8mb4' \
-  -v "$PWD":/app -w /app madar-app sh -lc \
-  'php bin/console doctrine:migrations:migrate --no-interaction --env=test && php bin/console cache:clear --env=test --no-warmup && php vendor/bin/phpunit --testdox'
-```
-
-Dernier résultat local vérifié sur MySQL : 28 tests et 141 assertions. CI vert vérifié : `46948415849` sur `c173c6b` (tests, sécurité et smoke HTTP réussis). La concurrence a été exercée avec des connexions MySQL indépendantes pendant la validation de l’inventaire ; le résultat attendu est qu’une seule réservation obtienne le dernier siège. Les tests ne contactent pas Nominatim ou OSRM publics.
-
-Sur un clone propre ne disposant ni de PHP, ni de Composer, ni de `vendor/`, lancer `docker compose -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from test`. Ce profil construit la cible Docker `test`, crée `madar_test`, applique les migrations, valide Doctrine, exécute PHPUnit et la démonstration de concurrence. Il est séparé du volume de démonstration ; supprimer ensuite uniquement ce projet Compose avec `docker compose -f compose.test.yaml down -v`. Résultat vérifié le 1er décembre 2026 : 28 tests, 141 assertions et une seule réservation gagnante sur les deux workers.
+Dernier résultat local sur MySQL isolé, 2 décembre 2026 : **32 tests, 167 assertions**, migrations et schéma valides ; deux processus MySQL indépendants en concurrence pour la dernière place, une seule réservation gagnante. CI verte vérifiée : run `46960380964` sur `149ac54`. Les tests ajoutés couvrent notamment les points de rencontre ordonnés transmis à OSRM, la relecture d’une réservation annulée et le seed répété après annulation.
 
 La course à la dernière place est reproductible avec deux processus et connexions indépendants. Après la préparation de `madar_test`, lancer la commande Docker de [DEMO.md](DEMO.md#concurrence). Elle refuse la base de démonstration `madar` et vérifie les allocations finales en base. La CI exécute également ce script après PHPUnit.
 

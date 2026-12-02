@@ -18,11 +18,21 @@ final class TripController
     public function search(Request $request): JsonResponse
     {
         try {
+            $query = $request->query->all();
+            foreach (['origin', 'destination', 'date', 'passengers'] as $field) {
+                if (array_key_exists($field, $query) && !is_string($query[$field])) {
+                    throw new InvalidArgumentException('Paramètres de recherche invalides.');
+                }
+            }
+            $passengers = $request->query->get('passengers', '1');
+            if (filter_var($passengers, FILTER_VALIDATE_INT) === false) {
+                throw new InvalidArgumentException('Nombre de passagers invalide.');
+            }
             $trips = $this->search->search(
                 (string) $request->query->get('origin', ''),
                 (string) $request->query->get('destination', ''),
                 $request->query->get('date'),
-                (int) $request->query->get('passengers', 1),
+                (int) $passengers,
             );
         } catch (InvalidArgumentException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);

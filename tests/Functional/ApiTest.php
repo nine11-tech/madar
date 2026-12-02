@@ -158,6 +158,11 @@ final class ApiTest extends WebTestCase
         self::assertCount(1, $data);
         self::assertSame(2, (int) $data[0]['available_seats']);
 
+        $this->client->request(Request::METHOD_GET, '/api/trips?origin[]=agadir&destination=essaouira');
+        self::assertResponseStatusCodeSame(422);
+        $this->client->request(Request::METHOD_GET, '/api/trips?origin=agadir&destination=essaouira&passengers[]=2');
+        self::assertResponseStatusCodeSame(422);
+
         $this->client->request(Request::METHOD_GET, '/trips/trip-1');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Itinéraire', $this->client->getResponse()->getContent());

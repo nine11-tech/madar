@@ -32,17 +32,14 @@ Le compte administrateur est semé uniquement en `APP_ENV=demo`. `/admin` est do
 
 ## Concurrence
 
-Après avoir démarré Compose et préparé/migré `madar_test` comme indiqué dans `docs/TESTING.md`, lancer depuis la racine :
+Depuis la racine, lancer le profil de vérification isolé (migrations, PHPUnit puis concurrence) :
 
 ```bash
-docker run --rm --network madar_default \
-  -e APP_ENV=test -e APP_DEBUG=0 -e APP_SECRET=test-secret \
-  -e 'DATABASE_URL=mysql://madar:madar@database:3306/madar_test?serverVersion=8.4&charset=utf8mb4' \
-  -v "$PWD":/app -w /app madar-app \
-  php scripts/concurrency-final-seat.php
+docker compose -p madar_verification -f compose.test.yaml up --build --abort-on-container-exit --exit-code-from test
+docker compose -p madar_verification -f compose.test.yaml down -v
 ```
 
-Résultat vérifié : `PASS`, avec 1 worker gagnant, 1 perdant et allocation finale dans la capacité. La commande s’exécute dans Docker, utilise le réseau Compose et ne suppose ni PHP hôte ni port MySQL exposé.
+Résultat vérifié : `PASS`, avec 1 worker gagnant, 1 perdant et allocation finale dans la capacité. Le projet et son volume sont distincts de la démonstration ; la seconde commande supprime seulement cette base jetable. Aucun PHP hôte ni port MySQL exposé n’est requis.
 
 ## Limites de la démonstration
 
@@ -61,7 +58,7 @@ Les paiements et remboursements sont simulés. Les comptes et secrets ci-dessus 
 ### Walkthrough technique en 15 minutes
 
 - **1–3 min — structure.** Présenter le monolithe modulaire : contrôleurs adaptateurs, services d’application, domaine et Doctrine (`docs/ARCHITECTURE.md`). Les principaux cas d’usage sont dans `src/Application/Booking`, `Trip`, `Geo`, `Review` et `Notification`.
-- **3–7 min — réservation et concurrence.** Dans `src/Application/Booking/BookingService.php`, `book()` valide les bornes, ouvre une transaction DBAL, verrouille le trajet puis les segments par `FOR UPDATE` dans un ordre stable, vérifie toute la portion et écrit réservation, segments et paiement simulé. La clé d’idempotence est aussi verrouillée ; un replay renvoie la réservation existante. `cancel()` suit le même ordre trajet → réservation pour éviter le deadlock. La règle métier isolée est testée dans `tests/Unit/Booking/SegmentInventoryTest.php`, et l’intégration MySQL dans `tests/Integration/BookingServiceTest.php`.
+- **3–7 min — réservation et concurrence.** Dans `src/Application/Booking/BookingService.php`, `book()` valide les bornes, verrouille la clé d’idempotence puis le trajet et les segments dans une transaction DBAL, vérifie toute la portion et écrit réservation, allocations, paiement simulé, audit et notification atomiquement. Un replay renvoie l’état actuel de la réservation. `cancel()` verrouille trajet puis réservation. La règle métier isolée est testée dans `tests/Unit/Booking/SegmentInventoryTest.php`, et l’intégration MySQL dans `tests/Integration/BookingServiceTest.php`.
 - **7–9 min — sécurité.** `config/packages/security.yaml` et `src/Security/DatabaseUserProvider.php` portent l’authentification ; les contrôles par ressource sont dans les services/contrôleurs et `#[IsGranted('ROLE_ADMIN')]` protège `src/Controller/Api/AdminController.php`. CSRF, headers et rate limiting sont traités par `src/EventSubscriber/ApiCsrfSubscriber.php`, `SecurityHeadersSubscriber.php` et `ApiRateLimitSubscriber.php`. Les mutations `/api/*` utilisent le token bucket de `config/packages/rate_limiter.yaml` (120/min) ; son état reste local au conteneur dans le Compose livré, donc un cluster nécessite un stockage partagé.
 - **9–11 min — géospatial.** `src/Application/Geo/RoutePlanner.php` reçoit des URL de configuration, interroge Nominatim pour le géocodage et OSRM pour la route, avec cache, timeouts bornés et validation du payload. Les tests `tests/Unit/Geo/RoutePlannerTest.php` utilisent `MockHttpClient` : ils ne prouvent pas la disponibilité d’un fournisseur public.
 - **11–13 min — production.** `compose.production.yaml` utilise des images par digest, PHP-FPM derrière Caddy, un MySQL privé/managé et des fournisseurs geo HTTPS approuvés. La commande de migration est `docker compose -f compose.production.yaml run --rm app php bin/console doctrine:migrations:migrate --no-interaction`, puis `docker compose -f compose.production.yaml up -d`. Le Compose local avec `php -S`, secrets de développement et endpoints publics n’est pas exposable sur Internet ; aucun serveur payant n’est provisionné par le dépôt.

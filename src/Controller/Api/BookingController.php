@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
-use App\Application\Audit\AuditEventLogger;
 use App\Application\Booking\BookingException;
 use App\Application\Booking\BookingListService;
 use App\Application\Booking\BookingService;
-use App\Application\Notification\NotificationService;
 use App\Security\AuthenticatedUser;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -17,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class BookingController extends AbstractController
 {
-    public function __construct(private readonly BookingService $bookings, private readonly BookingListService $listing, private readonly AuditEventLogger $audit, private readonly NotificationService $notifications) {}
+    public function __construct(private readonly BookingService $bookings, private readonly BookingListService $listing) {}
 
     #[Route('/api/bookings', name: 'api_booking_list', methods: ['GET'])]
     public function list(): JsonResponse
@@ -61,10 +59,6 @@ final class BookingController extends AbstractController
         } catch (\JsonException) {
             return new JsonResponse(['error' => 'JSON invalide.'], JsonResponse::HTTP_BAD_REQUEST);
         }
-        if ($receipt->replayed) {
-            $this->audit->record($user->getId(), 'booking.replayed', 'booking', $receipt->bookingId);
-        }
-
         return new JsonResponse([
             'data' => [
                 'id' => $receipt->bookingId,

@@ -95,6 +95,7 @@ SQL, [$bookingId]);
                 throw BookingException::invalid('Cette clé d’idempotence est déjà utilisée pour une autre demande.');
             }
             if ($existingIdempotency['response_booking_id'] !== null) {
+                $this->audit->record($passengerId, 'booking.replayed', 'booking', (string) $existingIdempotency['response_booking_id']);
                 return $this->receiptFor((string) $existingIdempotency['response_booking_id'], true);
             }
 

@@ -51,7 +51,10 @@ final class RouteController
             $coordinates = [];
             $seen = [];
             foreach ($slugs as $slug) {
-                $slug = strtolower(trim((string) $slug));
+                if (!is_string($slug)) {
+                    throw RouteException::invalid('Étapes invalides.');
+                }
+                $slug = strtolower(trim($slug));
                 if ($slug === '' || isset($seen[$slug])) {
                     throw RouteException::invalid('Étapes invalides ou répétées.');
                 }

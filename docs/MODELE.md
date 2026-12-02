@@ -25,7 +25,7 @@ La migration concrète est `migrations/Version20261201140000.php`. Elle crée le
 
 > **Schéma et migrations — avertissement important.** Les migrations DBAL restent propriétaires de la création et de l’évolution du schéma, y compris les transactions d’inventaire. Doctrine ORM mappe désormais `City` et `User` en lecture seule ; le fournisseur d’authentification utilise `UserRepository`, tandis que les écritures de réservation restent explicitement DBAL pour verrouiller les lignes MySQL. `doctrine.dbal.schema_filter` compare les tables ORM `cities` et `users`, ainsi que `doctrine_migration_versions`, et exclut les tables transactionnelles encore gérées par migrations SQL. N’exécutez **jamais** `doctrine:schema:update` (avec ou sans `--force`) : utilisez exclusivement `doctrine:migrations:migrate`.
 
-`App\Application\Booking\BookingService` verrouille d’abord le trajet, puis les lignes de segment dans l’ordre `sequence_no`. La capacité est relue sous verrou avant l’écriture de la réservation et de son paiement simulé. La clé d’idempotence est également verrouillée dans la transaction afin qu’une répétition renvoie la même réservation sans recréer de paiement.
+`App\Application\Booking\BookingService` verrouille la clé d’idempotence puis le trajet, et relit les segments dans l’ordre `sequence_no`. La capacité est relue sous verrou avant l’écriture de la réservation, de son paiement simulé, de l’audit et de la notification dans la même transaction. Une répétition renvoie l’état **actuel** de la réservation sans recréer de paiement ni de notification.
 
 ## Indexation prévue
 

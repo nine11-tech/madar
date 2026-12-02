@@ -4,7 +4,7 @@ Les réservations utilisent MySQL comme autorité et verrouillent la portée mé
 
 Mesures réellement exécutées dans l’environnement local Docker :
 
-- PHPUnit local : 32 tests, 172 assertions dans le conteneur PHP 8.4 avec MySQL Compose isolé. CI verte vérifiée : run `46960380964` sur `149ac54` ; le smoke HTTP de runtime, le build frontend Leaflet et la validation Doctrine passent également.
+- PHPUnit local : 32 tests, 174 assertions dans le conteneur PHP 8.4 avec MySQL Compose isolé. CI verte vérifiée : run `46960380964` sur `149ac54` ; le smoke HTTP de runtime, le build frontend Leaflet et la validation Doctrine passent également.
 - Build de l’image applicative : succès local et dans GitHub Actions.
 - Health live/ready : réponses HTTP 200 vérifiées localement.
 - Lint Twig : succès.

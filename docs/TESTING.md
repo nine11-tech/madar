@@ -11,7 +11,7 @@ docker compose -p madar_verification -f compose.test.yaml down -v
 
 Le nom de projet Compose isole la base de la démonstration. La seconde commande supprime **uniquement** le volume jetable `madar_verification` ; ne l’exécutez pas sur le projet de démonstration. Ce profil construit la cible Docker `test`, crée `madar_test`, applique les six migrations, valide Doctrine, exécute PHPUnit et la démonstration de concurrence. Les URL Nominatim/OSRM de test pointent vers `.invalid` ; aucun trafic automatisé ne va aux services publics.
 
-Dernier résultat local sur MySQL isolé, 2 décembre 2026 : **32 tests, 172 assertions**, migrations et schéma valides ; deux processus MySQL indépendants en concurrence pour la dernière place, une seule réservation gagnante. CI verte vérifiée : run `46960380964` sur `149ac54`. Les tests ajoutés couvrent notamment les points de rencontre ordonnés transmis à OSRM, la relecture d’une réservation annulée et le seed répété après annulation.
+Dernier résultat local sur MySQL isolé, 2 décembre 2026 : **32 tests, 174 assertions**, migrations et schéma valides ; deux processus MySQL indépendants en concurrence pour la dernière place, une seule réservation gagnante. CI verte vérifiée : run `46960380964` sur `149ac54`. Les tests ajoutés couvrent notamment les points de rencontre ordonnés transmis à OSRM, la relecture d’une réservation annulée et le seed répété après annulation.
 
 La course à la dernière place est reproductible avec deux processus et connexions indépendants. Après la préparation de `madar_test`, lancer la commande Docker de [DEMO.md](DEMO.md#concurrence). Elle refuse la base de démonstration `madar` et vérifie les allocations finales en base. La CI exécute également ce script après PHPUnit.
 

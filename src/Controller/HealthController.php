@@ -23,7 +23,7 @@ final class HealthController
         try {
             $connection->executeQuery('SELECT 1')->fetchOne();
         } catch (\Throwable $exception) {
-            $logger->warning('Database readiness check failed', ['exception_class' => $exception::class, 'error_code' => $exception->getCode()]);
+            $logger->warning('Database readiness check failed: '.$exception::class.' (code '.$exception->getCode().')');
             return new JsonResponse(['status' => 'not_ready'], 503);
         }
 

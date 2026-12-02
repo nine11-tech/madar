@@ -53,6 +53,7 @@ jobs:
       - run: php bin/console doctrine:schema:validate
       - name: Database-backed HTTP smoke
         run: |
+          php -r 'echo "HTTP smoke database host: ".parse_url(getenv("DATABASE_URL"), PHP_URL_HOST).PHP_EOL;'
           php -S 127.0.0.1:18080 -t public > /tmp/madar-ci-http.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
